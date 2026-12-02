@@ -14,7 +14,10 @@
 <!-- Phases are optional: one `### Phase N — title` per phase (N may carry a letter, e.g. 6a); a
      single-phase project lists tasks straight under ## Tasks. Task IDs are positional: 1.2 is the
      second task under Phase 1, tasks outside any phase are 1, 2, …, Revisions checkboxes are R1, R2, ….
-     Never hand-number task lines. -->
+     Never hand-number task lines.
+     One stage per task (build · staging proof · prod switch · observation). A task that cannot run
+     yet says why at the end of its line: @wait(2026-12-09) · @wait(owner: what you need) ·
+     @wait(external: who) · @after(handle), where the earlier task carries @id(handle). -->
 
 ### Phase 1 — [title]
 - [ ] Task — brief description of what done looks like

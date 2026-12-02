@@ -14,7 +14,7 @@ You execute planned projects stored in a hub repo.
 
 Two modes, one skill:
 
-- **Sequential (default)** — work `tasks.md` top to bottom yourself, inline. Steps 1–7 below.
+- **Sequential (default)** — work the runnable tasks of `tasks.md` yourself, inline, in file order. Steps 1–7 below.
 - **Parallel** — fan file-disjoint task groups out to agents in git worktrees, land PRs via a serial merge queue. See [Parallel mode](#parallel-mode) at the end; it reuses steps 1–2 for orientation, then follows its own steps P1–P7.
 
 This involves real judgment and code work. Run it inline on the current session model;
@@ -66,18 +66,29 @@ For both modes, validate the short-name and read the canonical task listing befo
 any hub edit, repo setup, or dispatch:
 
 ```bash
-python3 <todo-graph-skill-dir>/scripts/graph-report.py tasks "$TODO_HUB" "<short-name>"
+python3 <todo-graph-skill-dir>/scripts/graph-report.py tasks "$TODO_HUB" "<short-name>" --runnable
 ```
 
+`TASK` rows are runnable now; `HELD` rows wait on a date, the owner, another party, or an
+earlier task ([`../todo-conventions/SKILL.md`](../todo-conventions/SKILL.md) § Task
+holds). Only `TASK` rows are ever selected. Keep the `HELD` rows and `next_wake` for the
+Step 7 report. An `ERROR` row is a broken marker: its task stays held, the rest of the
+run continues, and the report names the marker to fix.
+
 With `tasks <ids>`, select only open ordinary `TASK` rows whose IDs the user named,
-once each, in file order. Report missing or completed IDs. For an explicitly named
+once each, in file order. Report missing or completed IDs, and for a named `HELD` row
+report its reasons instead of running it. For an explicitly named
 revision, route by its tag to `todo-revise` or `todo-verify` per `todo-conventions`
 § Revision tags. If the subset contains no eligible ordinary rows, report the result
 and end execution here. An empty or invalid subset never means “all.”
 
-Without a subset, select every open ordinary task in file order. Keep each selected
+Without a subset, select every runnable ordinary task in file order. Keep each selected
 ID and its text together through orientation, grouping, any sequential fallback, and
 reconciliation. An unmet prerequisite outside the selection is a blocker.
+
+File order breaks ties; it is not a dependency. A held task never stops the runnable
+tasks after it. When nothing is runnable, skip to Step 7 without creating a worktree or
+changing status: report what each held task waits on and the next wake date.
 
 ## Step 2 — Orient yourself
 
@@ -153,9 +164,11 @@ overwrite your working tree — the usual cause of "my changes vanished."
 - Commit in the worktree as you go (Step 5), but do not push or merge here — shipping is a
   separate `/todo-push` the user runs when ready (see Step 7).
 
-## Step 5 — Execute tasks top to bottom
+## Step 5 — Execute the runnable tasks in file order
 
-Work through the selected rows one at a time. Before acting on a row or ticking it,
+Work through the selected rows one at a time. Ticking a task can release tasks held
+`@after` it: when the selection is exhausted and the run had no explicit subset, re-list
+with `--runnable` and continue with any newly runnable rows until none remain. Before acting on a row or ticking it,
 confirm it is still open and its ID and text match the selection. Skip a completed row
 and report a changed identity instead of acting on the task that now occupies its position.
 
@@ -205,8 +218,7 @@ Never batch steps 2–5 across multiple tasks. Rules of the road:
   `research/superpowers-docs.md` in the same task — doc path + source + one-line summary.
   A plan/spec that exists only in the target repo is invisible to the hub; the hub's
   Stop hook flags unreferenced docs, but record the pointer yourself, don't rely on it
-- When plan.md doesn't answer a question, that is the answer — record the ambiguity
-  (Step 6), don't improvise a decision the plan never made
+- When plan.md doesn't answer a question, Step 6 decides whether you choose or ask
 
 After completing each task, check it off in `tasks.md`:
 ```
@@ -220,14 +232,32 @@ skills; keeping it a bare checklist is what keeps every other skill cheap.
 
 ## Step 6 — Handle blockers
 
-If a task requires external access you don't have (credentials, running services, live APIs):
-- Document the blocker in `artifacts/blockers.md` with enough detail to unblock later
-- Skip to the next task
-- Never silently skip
+A task you cannot finish this session becomes a **held** task, not a silent skip. Write
+the hold on its line ([`../todo-conventions/SKILL.md`](../todo-conventions/SKILL.md)
+§ Task holds), put the detail needed to release it in `artifacts/blockers.md`, and move
+to the next runnable task:
 
-If a task is ambiguous and `plan.md` doesn't resolve it:
-- State the ambiguity clearly
-- Ask the user before proceeding
+| What stops the task | Marker |
+|---|---|
+| An observation window or a date ("7 clean days", a billing close) | `@wait(<the real date it ends>)` |
+| The user's approval, presence, credentials, or decision | `@wait(owner: <what you need>)` |
+| Another person or team has to build or deliver something | `@wait(external: <who>)` |
+| An earlier task in this file | `@after(<its handle>)`, adding `@id(<handle>)` there if it has none |
+
+If the part you can do is already finished — the candidate is built and merged, only
+the proof or the clock remains — split the task per § Task stages: tick the finished
+stage, and leave the waiting stage as its own held line appended to the same phase.
+Appending keeps every existing ID.
+
+**When the plan doesn't answer a question, sort the choice before stopping:**
+
+| The choice is… | Do |
+|---|---|
+| Reversible and inside the task's scope — a name, a file layout, a test shape, a default behind an off flag, one of two equivalent approaches | Choose the option closest to the repo's existing patterns, continue, and record it under `## Decisions made during execution` in `artifacts/blockers.md`: the question, the choice, how to undo it |
+| A production change, a destructive or irreversible data change, spending money, a message to a real person, a change to a public contract, or a change to the plan's Goal or Scope | Hold the task with `@wait(owner: <the question>)` and move to the next runnable task |
+
+Ask the user mid-run only when every remaining runnable task depends on the answer.
+Everything else is asked once, together, in the Step 7 report.
 
 ## Step 7 — Report when done
 
@@ -238,7 +268,11 @@ keeps the project `in-progress` and is reported as at risk.
 Update the active `index.md` row. Shipping is checked first, whether or not `plan.md` has a
 `## Verification` block:
 
-- Blockers remain or tasks are open → stay `in-progress`.
+- Tasks are open, held or not → stay `in-progress`. Re-list with `--runnable` first.
+- `external_only=yes` — everything still open waits on another party → stay
+  `in-progress` and offer the close-out split: `/todo-sync <short-name> split-external`
+  moves those tasks to a follow-up project so this one can close. Offer it; never run it
+  unasked.
 - All tasks complete, **but the Step 4 worktree is unshipped** — uncommitted changes, or
   commits on `todo/<short-name>` that no merged PR carries → stay `in-progress`; the work
   isn't landed until it's shipped. Point the user at `/todo-push` (run from
@@ -253,6 +287,12 @@ Update the active `index.md` row. Shipping is checked first, whether or not `pla
 
 Summarize:
 - What was completed
+- What is held, grouped by what it waits on: dates (earliest first, with `next_wake`),
+  the owner (each `@wait(owner: …)` as one question the user can answer now), other
+  parties (who), and any decision you made under Step 6 with its undo
+- When `next_wake` is a date, the pickup for that day is
+  `/todo-refer <short-name> resume`; if the session can schedule a reminder or a
+  scheduled run, offer once to set one for that date
 - The worktree path + branch (`todo/<short-name>`) if one was created, and that shipping is a separate `/todo-push` run — left separate on purpose
 - What's in `artifacts/` and what each file contains
 - Any blockers in `artifacts/blockers.md`
@@ -278,7 +318,7 @@ not. Activate the row exactly as Step 3 does.
 
 ## Step P1 — Partition tasks into features
 
-Group only the rows selected before orientation into
+Group only the runnable rows selected before orientation into
 **file-disjoint features**: tasks that touch the same files, or depend on each other's
 output, go in the same feature (they run sequentially inside one agent). Judge overlap
 from plan.md scope notes and a quick read of the repo.

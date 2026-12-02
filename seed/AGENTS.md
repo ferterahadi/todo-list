@@ -82,7 +82,7 @@ manual flip to `in-progress`.
 ## How to Work
 
 1. Read `plan.md` first — understand goal and context before acting
-2. Work through `tasks.md` top to bottom — check off tasks as you complete them
+2. Work through the runnable tasks in `tasks.md` in file order — check off tasks as you complete them; a task marked `@wait(…)` or `@after(…)` is held, so skip it and say what it waits on
 3. Write outputs to `artifacts/` — code, docs, analysis, whatever the task produces
 4. Drop research notes in `research/` if relevant
 

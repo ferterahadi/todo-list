@@ -8,6 +8,18 @@ All notable changes to this plugin are documented here. The format follows
 Entries are one line per user-visible change. Why a change was made lives in its pull
 request; how it works lives in the diff.
 
+## [1.19.0] — 2026-12-02
+
+### Added
+- **Tasks can say what they wait on.** `@wait(<date>)`, `@wait(owner: …)`, `@wait(external: …)` and `@after(<handle>)` mark a held task; `/todo-graph tasks <project> runnable` lists what an agent can do now and the next wake date.
+- **`/todo-sync <project> <id> hold|release`** marks or clears a wait, and **`split-external`** moves other teams' tasks to a follow-up project so a finished project can close.
+
+### Changed
+- **`/todo-execute` works the runnable tasks instead of the file top to bottom.** A held task no longer stops the work after it, and a blocker becomes a marker on the task.
+- **`/todo-execute` decides reversible, in-scope questions itself and records them.** It still asks before production, destructive, paid, or scope-changing steps.
+- **`/todo-plan` writes one task per stage** — build, staging proof, production switch, observation — so finished builds show as progress.
+- **`/todo-sync <project> done` refuses while a task is held** instead of ticking it.
+
 ## [1.18.2] — 2026-11-19
 
 ### Changed

@@ -524,6 +524,68 @@ set -e
 [ "$bad_flag_status" -eq 2 ] ||
   fail "tasks with an unknown flag exited $bad_flag_status instead of 2"
 
+# Hold markers: --runnable separates work an agent can do now from work that waits on a
+# date, the owner, another party, or an earlier task named by a stable handle.
+cat > "$TASKS_HUB/projects/work/api/tasks.md" <<'TASKS'
+# Tasks
+
+## Tasks
+### Phase 1 — Build
+- [x] Build the switch @id(build)
+- [ ] Prove the switch on staging @id(staging) @after(build)
+- [ ] Flip the switch in prod @id(flip) @after(staging) @wait(owner: approve the prod apply, then the DNS change; today)
+- [ ] Hold seven clean days @after(flip) @wait(2026-12-09)
+- [ ] Remove the old path @wait(2026-12-01)
+- [ ] Partner builds the receiver @wait(external: OMS team)
+- [ ] Write the runbook
+TASKS
+TODO_TODAY=2026-12-02 python3 "$GRAPH" tasks "$TASKS_HUB" api --runnable \
+  > "$TMP/tasks-runnable.tsv" || fail "tasks --runnable failed on valid markers"
+expected_runnable="$(printf '%s\n' \
+  $'TASK\t1.2\topen\t6\tProve the switch on staging @id(staging) @after(build)' \
+  $'HELD\t1.3\tafter=staging; owner=approve the prod apply, then the DNS change, today\t7\tFlip the switch in prod @id(flip) @after(staging) @wait(owner: approve the prod apply, then the DNS change; today)' \
+  $'HELD\t1.4\tafter=flip; until=2026-12-09\t8\tHold seven clean days @after(flip) @wait(2026-12-09)' \
+  $'TASK\t1.5\topen\t9\tRemove the old path @wait(2026-12-01)' \
+  $'HELD\t1.6\texternal=OMS team\t10\tPartner builds the receiver @wait(external: OMS team)' \
+  $'TASK\t1.7\topen\t11\tWrite the runbook' \
+  $'SUMMARY\ttasks\tproject=api\tdone=1\ttotal=7\topen_revisions=0\trunnable=3\theld=3\tnext_wake=2026-12-09\texternal_only=no')"
+[ "$(cat "$TMP/tasks-runnable.tsv")" = "$expected_runnable" ] ||
+  fail "tasks --runnable drifted: $(cat "$TMP/tasks-runnable.tsv")"
+# Markers never change counting, IDs, or the plain listing.
+python3 "$GRAPH" tasks "$TASKS_HUB" api > "$TMP/tasks-marked.tsv"
+assert_not_contains "$TMP/tasks-marked.tsv" "HELD"
+assert_contains "$TMP/tasks-marked.tsv" $'SUMMARY\ttasks\tproject=api\tdone=1\ttotal=7\topen_revisions=0'
+# Only other parties' work left: the project can be offered a close-out split.
+cat > "$TASKS_HUB/projects/work/api/tasks.md" <<'TASKS'
+## Tasks
+- [x] Ship it
+- [ ] Partner builds the receiver @wait(external: OMS team)
+TASKS
+TODO_TODAY=2026-12-02 python3 "$GRAPH" tasks "$TASKS_HUB" api --runnable \
+  > "$TMP/tasks-external.tsv"
+assert_contains "$TMP/tasks-external.tsv" $'runnable=0\theld=1\tnext_wake=-\texternal_only=yes'
+# A broken marker holds its task and fails the listing; it never reads as runnable.
+cat > "$TASKS_HUB/projects/work/api/tasks.md" <<'TASKS'
+## Tasks
+- [ ] First @id(one) @after(two)
+- [ ] Second @id(two) @after(one)
+- [ ] Third @id(one)
+- [ ] Fourth @after(nowhere)
+- [ ] Fifth @wait(someday)
+- [ ] Sixth
+TASKS
+if TODO_TODAY=2026-12-02 python3 "$GRAPH" tasks "$TASKS_HUB" api --runnable \
+  > "$TMP/tasks-broken.tsv"; then
+  fail "tasks --runnable accepted broken markers"
+fi
+assert_contains "$TMP/tasks-broken.tsv" $'ERROR\tDUPLICATE_HANDLE\tapi\tone\t'
+assert_contains "$TMP/tasks-broken.tsv" $'ERROR\tUNKNOWN_HANDLE\tapi\tnowhere\t'
+assert_contains "$TMP/tasks-broken.tsv" $'ERROR\tBAD_MARKER\tapi\t5\t'
+assert_contains "$TMP/tasks-broken.tsv" $'ERROR\tAFTER_CYCLE\tapi\t'
+assert_contains "$TMP/tasks-broken.tsv" $'TASK\t6\topen\t7\tSixth'
+[ "$(grep -c '^TASK' "$TMP/tasks-broken.tsv")" -eq 1 ] ||
+  fail "a task with a broken marker was listed as runnable"
+
 # Why reports the shortest unsettled chain; impact walks the derived reverse direction
 # with immediate dependents before transitive ones.
 python3 "$GRAPH" why "$CLEAN" consumer > "$TMP/why.tsv"
