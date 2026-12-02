@@ -38,6 +38,10 @@ explicit invariants, terse examples.
   `seed/REGISTRY.md` — the registries themselves stay data, not manuals.
 - **`tasks.md` is a checklist, not a journal** — one line per task (~150 chars). Detail goes
   to `research/` or `artifacts/` with a pointer.
+- **A task that cannot run yet says why on its line.** `@wait(<date>)`,
+  `@wait(owner: …)`, `@wait(external: …)` and `@after(<handle>)` are parsed by
+  `graph-report.py tasks --runnable`; `@id(<handle>)` names a task. Skills pick work from
+  that listing, never from file position or prose. One task covers one stage.
 - **Use stable revision anchors.** Journal entry `R4` gets
   `<a id="revision-r4"></a>` and its tombstone links to
   `artifacts/journal.md#revision-r4`. Readers accept historical level-two or level-three

@@ -68,6 +68,10 @@ absolute root to any edit subagent so it writes there, not into the cwd. Validat
 /todo-sync queue-migration 2.3 undone            ← untick a task
 /todo-sync queue-migration add "Alert on DLQ depth" under 4   ← append one task to Phase 4
 /todo-sync queue-migration 2.3 edit "Retry with jittered backoff"   ← reword one task
+/todo-sync queue-migration 3.2 hold owner "approve the prod apply"   ← mark a task waiting
+/todo-sync queue-migration 3.3 hold 2026-12-09      ← …until a date · `hold external "OMS team"`
+/todo-sync queue-migration 3.2 release              ← the wait is over; runnable again
+/todo-sync queue-migration split-external           ← move other teams' tasks to a follow-up project
 /todo-sync queue-migration in-progress           ← status only; reopens an archived row
 /todo-sync queue-migration done                  ← mark the whole project done
 /todo-sync                                       ← ask which project and what to change; never act on context
@@ -148,10 +152,46 @@ text after the checkbox; keep indentation and box state. An `R<n>` ID is refused
 revision entry's wording belongs to `/todo-revise <short-name> R<n>`. Report
 `before → after`.
 
+**Hold or release a task** (`<id> hold <date | owner ["<note>"] | external "<who>">`,
+`<id> release`) — the markers and their meaning are in
+[`../todo-conventions/SKILL.md`](../todo-conventions/SKILL.md) § Task holds.
+
+- `hold` appends one marker to the end of the task line: `@wait(2026-12-09)`,
+  `@wait(owner: <note>)` or `@wait(external: <who>)`. The date is `YYYY-MM-DD`; the note
+  and name are plain text with no parentheses or line break; `external` requires a name.
+  A task that already has a `@wait` gets it replaced, and the report shows
+  `before → after`.
+- `release` removes the task's `@wait(…)` marker and nothing else. "Approved", "go ahead
+  with 3.2", "OMS shipped it" are release requests for the matching task. Releasing is
+  not ticking: the work still has to be done and proved.
+- `@id` and `@after` are part of the task text — change them with `edit`.
+- An `R<n>` ID is refused; a revision's state is its heading tag.
+- Re-list with `--runnable` afterwards and report the task's row. An `ERROR` row for the
+  line just edited means the marker is malformed — fix or restore it before finishing.
+
+**Split off other parties' work** (`split-external`) — closes a project whose only
+remaining work belongs to someone else, without pretending that work is done:
+
+1. List with `--runnable`. Proceed only when `SUMMARY` shows `external_only=yes`;
+   otherwise report the runnable and otherwise-held tasks that still belong here and
+   write nothing.
+2. Show the tasks that will move and the follow-up name `<short-name>-followups`, and
+   confirm once. An existing project of that name is reused only if the user says so.
+3. Scaffold the follow-up with `todo-add` (same category and repo), status `ready`. Its
+   `plan.md` Goal names the parties and what each delivers, and its `## Relationships`
+   table gets `related-to | <short-name> | split off external follow-ups`. Never
+   `depends-on` in either direction: the original is finished without them.
+4. Move each task line verbatim, markers included, into the follow-up's `## Tasks`;
+   remove it from the original. Lines move, nothing is reworded, nothing is ticked.
+5. Re-list both projects. The original now has no open task; continue with the `done`
+   path below, which still checks revisions, verification, shipping, and the graph gate.
+
 **Mark the whole project done** (`done`):
 
-1. List with `--open`. If `open_revisions` is above zero or any open row has an `R` ID,
-   refuse and write nothing. Read each such revision's heading tag
+1. List with `--runnable`. A `HELD` row refuses the flip and nothing is written: a
+   held task is unfinished, and `done` must never tick it. Report what each waits on;
+   when `external_only=yes`, offer `split-external`. If `open_revisions` is above zero
+   or any open row has an `R` ID, refuse and write nothing. Read each such revision's heading tag
    (`grep -inE '^#{2,3} (R3|R4)([^A-Za-z0-9]|$)' "$TODO_HUB/<project-path>/tasks.md"` with the listed IDs) and route
    it per [`../todo-conventions/SKILL.md`](../todo-conventions/SKILL.md) § Revision tags:
    `[open…]` → `/todo-revise <short-name> R<n>`; `[fixed — awaiting verify]` →

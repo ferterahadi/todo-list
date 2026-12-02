@@ -1,6 +1,6 @@
 ---
 name: todo-conventions
-description: Internal — use when a todo-* skill needs the hub's shared contract — resolving paths against $TODO_HUB, looking a project up active-first then archived, validating a value before it reaches a shell, counting real task checkboxes, naming a task by its ID, reading a revision tag, deciding whether code work is shipped, gating a status flip on the project graph, or choosing between an act-now command and a next-session handoff. A reference, not a workflow; nothing here is invoked directly by the user.
+description: Internal — use when a todo-* skill needs the hub's shared contract — resolving paths against $TODO_HUB, looking a project up active-first then archived, validating a value before it reaches a shell, counting real task checkboxes, naming a task by its ID, telling a runnable task from a held one, splitting a task by stage, reading a revision tag, deciding whether code work is shipped, gating a status flip on the project graph, or choosing between an act-now command and a next-session handoff. A reference, not a workflow; nothing here is invoked directly by the user.
 user-invocable: false
 ---
 
@@ -153,6 +153,58 @@ Every real task has a positional ID, re-derived from the current file on each re
 IDs are positions, not names: inserting a task renumbers the ones after it. Resolve an ID
 against a fresh `graph-report.py tasks` listing immediately before acting on it, and
 confirm the task text matches.
+
+## Task holds
+
+An open task is either **runnable** — an agent can do it now — or **held**. A hold is
+written on the task line as a marker, so a cold session can tell waiting from work without
+reading prose:
+
+| Marker | The task is held until |
+|---|---|
+| `@wait(2026-12-09)` | that day; it is runnable from the date on, and the marker comes off when the task is ticked |
+| `@wait(owner: approve the prod apply)` | the user acts or approves, then removes the marker (`/todo-sync <short-name> <id> release`) |
+| `@wait(external: OMS team)` | another person or team delivers; the name is required |
+| `@after(build, staging)` | every task carrying those handles is ticked |
+| `@id(build)` | never a hold — it names this task so `@after` can point at it |
+
+A handle matches `^[a-z0-9][a-z0-9.-]*$` and is unique within the file. `@after` uses
+handles, never positional IDs: an ID moves when a task is inserted, a handle does not.
+Markers sit at the end of the line and count toward its length; they never change task
+counts or IDs. A project is done only when held tasks are ticked too.
+
+Ask the helper, never the prose:
+
+```bash
+python3 <todo-graph-skill-dir>/scripts/graph-report.py tasks "$TODO_HUB" "<short-name>" --runnable
+```
+
+`TASK` rows are runnable, in file order. `HELD` rows carry the reasons, joined by `; `
+(`until=`, `owner`, `external=`, `after=`); a `;` inside a note prints as `,`. `SUMMARY` adds `runnable`, `held`,
+`next_wake` (the earliest date a held task frees up) and `external_only` (`yes` when
+everything still open waits on another party). A marker the helper cannot read — an
+unknown or duplicate handle, a cycle, a malformed `@wait` — prints an `ERROR` row, exits 1,
+and holds its task: fix the marker, never work around it.
+
+File order is the tiebreak among runnable tasks, not a dependency. A task with no marker
+is runnable even when an earlier task is held.
+
+## Task stages
+
+One checkbox is one thing an agent can finish and prove in a single session. Work that
+crosses stages is one task per stage, chained with `@after`:
+
+```markdown
+- [ ] Build the report-over-queue switch, flag off; Jest @id(rq-build)
+- [ ] Prove the switch on staging: 5 cold calls return 200 @id(rq-staging) @after(rq-build)
+- [ ] Flip the switch in prod @id(rq-prod) @after(rq-staging) @wait(owner: approve the prod apply)
+- [ ] Confirm 7 clean days in prod logs @after(rq-prod) @wait(2026-12-09)
+```
+
+A build task never waits on a later stage: writing and merging a flag-off candidate does
+not need the staging proof, the production approval, or the observation window. The
+stages that do wait say so with a marker. When a production step starts a clock, the
+session that ticks it writes the real date into the next task's `@wait`.
 
 ## Revision tags
 

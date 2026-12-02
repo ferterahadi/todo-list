@@ -20,10 +20,12 @@ Exit codes:
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from collections import defaultdict, deque
 from dataclasses import asdict, dataclass, field
+from datetime import date
 from pathlib import Path, PurePosixPath
 from typing import Iterable, Iterator, Sequence
 
@@ -52,6 +54,11 @@ CHECKBOX_RE = re.compile(r"^\s*-\s+\[([ xX])\]\s+")
 EXCLUDED_TASK_SECTIONS = {"status", "notes", "context"}
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
+# Hold markers on a task line: a stable handle, the handles it follows, and what it waits on.
+MARKER_RE = re.compile(r"@(id|after|wait)\(([^()]*)\)")
+HANDLE_RE = re.compile(r"^[a-z0-9][a-z0-9.-]*$")
+WAIT_DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+WAIT_PARTY_RE = re.compile(r"^(owner|external)(?:\s*:\s*(.+))?$")
 
 
 @dataclass(frozen=True)
@@ -1571,7 +1578,135 @@ def mode_path(graph: Graph, source_name: str, target_name: str) -> int:
     return 0
 
 
-def mode_tasks(graph: Graph, name: str, open_only: bool) -> int:
+def today_iso() -> str:
+    """Today as YYYY-MM-DD; TODO_TODAY overrides it so a contract test is repeatable."""
+    override = os.environ.get("TODO_TODAY", "")
+    if WAIT_DATE_RE.match(override):
+        return override
+    return date.today().isoformat()
+
+
+def task_holds(
+    tasks: Sequence[Task], today: str
+) -> tuple[dict[int, list[str]], list[tuple[str, str, int, str]]]:
+    """Return why each open task cannot run now, keyed by line, plus marker errors.
+
+    ``@id(handle)`` names a task; ``@after(a, b)`` holds it until those tasks are ticked;
+    ``@wait(YYYY-MM-DD)`` holds it until that day, ``@wait(owner[: note])`` and
+    ``@wait(external: who)`` until someone else acts and the marker is removed. A marker
+    that cannot be read holds its task: a broken hold never reads as runnable.
+    """
+    errors: list[tuple[str, str, int, str]] = []
+    declared: dict[str, Task] = {}
+    duplicates: set[str] = set()
+    parsed: dict[int, tuple[list[str], list[str], bool]] = {}
+
+    for task in tasks:
+        afters: list[str] = []
+        waits: list[str] = []
+        broken = False
+        for kind, raw in MARKER_RE.findall(task.text):
+            value = raw.strip()
+            if kind == "id":
+                if not HANDLE_RE.match(value):
+                    errors.append(("BAD_MARKER", task.task_id, task.line, f"@id({raw})"))
+                    broken = True
+                elif value in declared:
+                    duplicates.add(value)
+                else:
+                    declared[value] = task
+            elif kind == "after":
+                handles = [item.strip() for item in value.split(",")]
+                if not value or not all(HANDLE_RE.match(item) for item in handles):
+                    errors.append(("BAD_MARKER", task.task_id, task.line, f"@after({raw})"))
+                    broken = True
+                else:
+                    afters.extend(handles)
+            elif WAIT_DATE_RE.match(value):
+                try:
+                    date.fromisoformat(value)
+                except ValueError:
+                    errors.append(("BAD_MARKER", task.task_id, task.line, f"@wait({raw})"))
+                    broken = True
+                else:
+                    if value > today:
+                        waits.append(f"until={value}")
+            else:
+                party = WAIT_PARTY_RE.match(value)
+                note = (party.group(2) or "").strip() if party else ""
+                if party is None or (party.group(1) == "external" and not note):
+                    errors.append(("BAD_MARKER", task.task_id, task.line, f"@wait({raw})"))
+                    broken = True
+                else:
+                    # "; " separates reasons in the HELD row, so a note never carries one.
+                    note = note.replace(";", ",")
+                    waits.append(f"{party.group(1)}={note}" if note else party.group(1))
+        parsed[task.line] = (afters, waits, broken)
+
+    for handle in sorted(duplicates):
+        errors.append(
+            ("DUPLICATE_HANDLE", handle, declared[handle].line, "handle declared twice")
+        )
+
+    holds: dict[int, list[str]] = {}
+    unknown: set[str] = set()
+    for task in tasks:
+        if task.done:
+            continue
+        afters, waits, broken = parsed[task.line]
+        reasons: list[str] = []
+        for handle in afters:
+            target = declared.get(handle)
+            if target is None:
+                if handle not in unknown:
+                    unknown.add(handle)
+                    errors.append(
+                        ("UNKNOWN_HANDLE", handle, task.line, "no task declares this handle")
+                    )
+                reasons.append(f"after={handle}?")
+            elif handle in duplicates or not target.done:
+                reasons.append(f"after={handle}")
+        reasons.extend(waits)
+        own = [value for kind, value in MARKER_RE.findall(task.text) if kind == "id"]
+        if broken or any(value.strip() in duplicates for value in own):
+            reasons.append("broken-marker")
+        if reasons:
+            holds[task.line] = reasons
+
+    # A cycle of handles can never clear by itself; name one so it gets fixed.
+    follows = {
+        handle: [item for item in parsed[task.line][0] if item in declared]
+        for handle, task in declared.items()
+    }
+    state: dict[str, int] = {}
+
+    def walk(handle: str, trail: list[str]) -> list[str] | None:
+        state[handle] = 1
+        for nxt in follows[handle]:
+            if state.get(nxt) == 1:
+                return trail[trail.index(nxt):] + [nxt] if nxt in trail else [nxt, nxt]
+            if nxt not in state:
+                found = walk(nxt, trail + [nxt])
+                if found:
+                    return found
+        state[handle] = 2
+        return None
+
+    for handle in sorted(follows):
+        if handle not in state:
+            cycle = walk(handle, [handle])
+            if cycle:
+                errors.append(
+                    ("AFTER_CYCLE", " -> ".join(cycle), declared[cycle[0]].line,
+                     "tasks wait on each other")
+                )
+                break
+    return holds, errors
+
+
+def mode_tasks(graph: Graph, name: str, flag: str | None) -> int:
+    open_only = flag is not None
+    runnable_only = flag == "--runnable"
     node = query_node(graph, name)
     if node is None:
         return 1
@@ -1606,8 +1741,22 @@ def mode_tasks(graph: Graph, name: str, open_only: bool) -> int:
         return 1
 
     tasks, open_revisions = parse_tasks(tasks_path)
+    holds: dict[int, list[str]] = {}
+    hold_errors: list[tuple[str, str, int, str]] = []
+    if runnable_only:
+        holds, hold_errors = task_holds(tasks, today_iso())
+    relative = str(tasks_path.relative_to(graph.hub))
+    for code, target, line, detail in hold_errors:
+        print(row("ERROR", code, node.name, target, f"{relative}:{line}", detail))
     for task in tasks:
         if open_only and task.done:
+            continue
+        if task.line in holds:
+            print(
+                export_row(
+                    "HELD", task.task_id, "; ".join(holds[task.line]), task.line, task.text
+                )
+            )
             continue
         print(
             export_row(
@@ -1618,17 +1767,38 @@ def mode_tasks(graph: Graph, name: str, open_only: bool) -> int:
                 task.text,
             )
         )
-    print(
-        export_row(
-            "SUMMARY",
-            "tasks",
-            f"project={node.name}",
-            f"done={sum(task.done for task in tasks)}",
-            f"total={len(tasks)}",
-            f"open_revisions={open_revisions}",
+    fields = [
+        "SUMMARY",
+        "tasks",
+        f"project={node.name}",
+        f"done={sum(task.done for task in tasks)}",
+        f"total={len(tasks)}",
+        f"open_revisions={open_revisions}",
+    ]
+    if runnable_only:
+        open_count = sum(not task.done for task in tasks)
+        wakes = sorted(
+            reason[len("until="):]
+            for reasons in holds.values()
+            for reason in reasons
+            if reason.startswith("until=")
         )
-    )
-    return 0
+        external_only = (
+            open_count > 0
+            and len(holds) == open_count
+            and all(
+                all(reason.startswith("external=") for reason in reasons)
+                for reasons in holds.values()
+            )
+        )
+        fields += [
+            f"runnable={open_count - len(holds)}",
+            f"held={len(holds)}",
+            f"next_wake={wakes[0] if wakes else '-'}",
+            f"external_only={'yes' if external_only else 'no'}",
+        ]
+    print(export_row(*fields))
+    return 1 if hold_errors else 0
 
 
 def mode_audit(graph: Graph) -> int:
@@ -1864,7 +2034,8 @@ def mode_can_link(
 def usage() -> None:
     print(
         "usage: graph-report.py "
-        "{frontier|context|why|impact|path|audit|export|can-link|tasks} HUB [args]",
+        "{frontier|context|why|impact|path|audit|export|can-link|tasks} HUB [args]\n"
+        "       tasks HUB PROJECT [--open|--runnable]",
         file=sys.stderr,
     )
 
@@ -1894,9 +2065,9 @@ def main(argv: Sequence[str]) -> int:
     if mode == "can-link" and len(argv) == 5:
         return mode_can_link(graph, argv[2], argv[3], argv[4])
     if mode == "tasks" and (
-        len(argv) == 3 or (len(argv) == 4 and argv[3] == "--open")
+        len(argv) == 3 or (len(argv) == 4 and argv[3] in {"--open", "--runnable"})
     ):
-        return mode_tasks(graph, argv[2], len(argv) == 4)
+        return mode_tasks(graph, argv[2], argv[3] if len(argv) == 4 else None)
 
     usage()
     return 2

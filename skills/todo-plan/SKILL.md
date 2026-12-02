@@ -158,6 +158,17 @@ Break the work into a concrete checklist:
 - Each task must be specific and actionable — "implement X" not "think about X"
 - A future agent session should be able to execute each task without asking questions
 - Order by dependency (prerequisites first)
+- **One stage per task.** A change that is built, proved on staging, switched on in
+  production, and then observed is four tasks, not one
+  ([`../todo-conventions/SKILL.md`](../todo-conventions/SKILL.md) § Task stages). The
+  build task is finishable in one session with nobody else involved; each later stage
+  carries the marker for what it waits on.
+- **Write holds as markers, not prose** (§ Task holds): `@wait(owner: …)` on a step that
+  needs the user's approval or presence, `@wait(external: <who>)` on work another team
+  delivers, `@wait(<date>)` on a known date. A wait whose clock has not started names its
+  trigger with `@after(<handle>)`; the session that ticks the trigger writes the date.
+  Give a task `@id(<handle>)` only when another task follows it. "After 7 clean days",
+  "with owner approval" and "before 8.20" in task text are holds nobody can query.
 - When the project has distinct phases, write each as `### Phase N — title` under
   `## Tasks` (`N` is a number with an optional letter, e.g. `6a`); a single-phase project
   lists its tasks straight under `## Tasks`. Task IDs are positional — `2.3` is the third
@@ -196,7 +207,12 @@ shown:
   method; every necessary migration, rollback, or operational gate has an owner/task.
   An unresolved design choice has a decision/spike task before dependent work.
 - [ ] **Dependency walk**: read tasks.md top to bottom once; if any task needs an output
-  produced by a later task, reorder now.
+  produced by a later task, reorder now or link it with `@after`.
+- [ ] **Stage and hold test**: no task line bundles a build with a later stage's proof,
+  approval, or observation window, and no hold is left in prose. List with
+  `python3 <todo-graph-skill-dir>/scripts/graph-report.py tasks "$TODO_HUB" <short-name> --runnable`:
+  no `ERROR` row, and at least one `TASK` row unless the whole plan waits on someone —
+  a plan with nothing runnable and no stated reason is mis-marked.
 - [ ] **Project-graph test**: after writing Relationships, check this project only —
   `python3 <todo-graph-skill-dir>/scripts/graph-report.py context "$TODO_HUB" <short-name>`
   (validate `<short-name>` first; `todo-conventions` § Placeholder safety). An `ERROR` line

@@ -86,13 +86,15 @@ with a full read only when the file is small. Extract current task state with th
 helper rather than loading `tasks.md`:
 
 ```bash
-python3 <todo-graph-skill-dir>/scripts/graph-report.py tasks "$TODO_HUB" "<short-name>" --open
+python3 <todo-graph-skill-dir>/scripts/graph-report.py tasks "$TODO_HUB" "<short-name>" --runnable
 grep -inE '^#{2,3} R[0-9]+[A-Za-z]*([^A-Za-z0-9].*)?\[(open|fixed[^]]*awaiting verify|advisory)[^]]*\][[:space:]]*$' \
   "$TODO_HUB/<project-path>/tasks.md"
 ```
 
-Each `TASK\t<id>\topen\t<line>\t<text>` row is one open task with its canonical ID,
-uncapped. The closing `SUMMARY\ttasks\tproject=…\tdone=<d>\ttotal=<t>\topen_revisions=<n>`
+Each `TASK\t<id>\topen\t<line>\t<text>` row is one open task an agent can do now, with
+its canonical ID, uncapped. Each `HELD\t<id>\t<reasons>\t<line>\t<text>` row is an open task
+waiting on a date, the owner, another party, or an earlier task (`todo-conventions`
+§ Task holds); `SUMMARY` adds `runnable`, `held`, `next_wake` and `external_only`. The closing `SUMMARY\ttasks\tproject=…\tdone=<d>\ttotal=<t>\topen_revisions=<n>`
 is the project's one Done number — the canonical rule in
 [`../todo-conventions/SKILL.md`](../todo-conventions/SKILL.md) § Counting tasks. Print
 it and no other count. `ERROR\tMISSING_TASKS` means there is no `tasks.md` yet.
@@ -238,8 +240,8 @@ recommendation, with at most one alternative:
 | `unshipped` above zero or `pr=open` | `/todo-push` (from the worktree) |
 | An `[open…]` revision | `/todo-revise <short-name> R<n>` |
 | A `[fixed — awaiting verify]` revision | `/todo-verify <short-name>` |
-| Only blocked tasks remain | name the blocker — no command unblocks a missing credential |
-| Open tasks | `/todo-execute <short-name>` |
+| Open tasks, at least one runnable (`tasks … --runnable` shows a `TASK` row) | `/todo-execute <short-name>` |
+| Open tasks, none runnable | No work command. Report each `HELD` row by what it waits on, the owner questions the user can answer now, and `next_wake`; `external_only=yes` → `/todo-sync <short-name> split-external` |
 | All tasks done, `## Verification` block in plan.md | `/todo-verify <short-name>` |
 | All tasks done, no `## Verification` block, shipped | `/todo-sync <short-name> done` |
 

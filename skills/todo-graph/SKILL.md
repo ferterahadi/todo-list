@@ -68,6 +68,7 @@ or use it to determine readiness.
 /todo-graph audit
 /todo-graph export
 /todo-graph tasks service-release
+/todo-graph tasks service-release runnable
 /todo-graph link service-release depends-on auth-foundation "needs token contract"
 /todo-graph unlink service-release depends-on auth-foundation
 ```
@@ -93,7 +94,7 @@ python3 <skill-dir>/scripts/graph-report.py why "$TODO_HUB" "<project>"
 python3 <skill-dir>/scripts/graph-report.py impact "$TODO_HUB" "<project>"
 python3 <skill-dir>/scripts/graph-report.py path "$TODO_HUB" "<from>" "<to>"
 python3 <skill-dir>/scripts/graph-report.py audit "$TODO_HUB"
-python3 <skill-dir>/scripts/graph-report.py tasks "$TODO_HUB" "<project>" [--open]
+python3 <skill-dir>/scripts/graph-report.py tasks "$TODO_HUB" "<project>" [--open|--runnable]
 ```
 
 **Validate before running any of these** —
@@ -145,7 +146,21 @@ TASK	<id>	<open|done>	<tasks.md line>	<task text after the checkbox>
 SUMMARY	tasks	project=<short-name>	done=<d>	total=<t>	open_revisions=<n>
 ```
 
-`--open` prints only open tasks; `SUMMARY` still carries the full counts. An unresolved
+`--open` prints only open tasks; `SUMMARY` still carries the full counts.
+
+`--runnable` splits the open tasks by their hold markers
+([`../todo-conventions/SKILL.md`](../todo-conventions/SKILL.md) § Task holds):
+
+```text
+TASK	<id>	open	<tasks.md line>	<text>                      ← an agent can do this now
+HELD	<id>	<reasons>	<tasks.md line>	<text>             ← reasons joined by "; ": until=<date>, owner[=note], external=<who>, after=<handle>
+ERROR	<code>	<short-name>	<handle or id>	<tasks.md:line>	<detail>
+SUMMARY	tasks	…	runnable=<n>	held=<n>	next_wake=<date|->	external_only=<yes|no>
+```
+
+Answer "what can I do on X right now?" from this listing: runnable tasks first, then held
+tasks grouped by what they wait on, then `next_wake`. `BAD_MARKER`, `UNKNOWN_HANDLE`,
+`DUPLICATE_HANDLE` and `AFTER_CYCLE` exit 1 and hold the affected tasks. An unresolved
 name, an unsafe project path, or a missing `tasks.md` prints one `ERROR` row and exits 1.
 
 ## Add a relationship
