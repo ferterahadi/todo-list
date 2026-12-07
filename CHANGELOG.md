@@ -8,6 +8,14 @@ All notable changes to this plugin are documented here. The format follows
 Entries are one line per user-visible change. Why a change was made lives in its pull
 request; how it works lives in the diff.
 
+## [Unreleased]
+
+### Changed
+- **`/todo-plan` plans the shortest finish.** Windows overlap unless one watches the other, each names the failure it catches, and plan.md records the finish date and the chain that sets it.
+- **`/todo-execute` re-checks every hold before working around it.** It proposes dropping, overlapping, splitting or ticking a hold whose reason is gone, with the evidence and the new finish date.
+- **`/todo-execute` asks for owner approvals at the start of a run.** Approved tasks run in the same session; it looks for a shorter path before stopping with nothing runnable.
+- **Routine evidence is one line in `research/findings.md`.** Dated artifacts are for documents someone reads on their own.
+
 ## [1.19.0] — 2026-12-02
 
 ### Added

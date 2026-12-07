@@ -47,6 +47,7 @@ and integrity instead of inferring dependency semantics from prose.
 
 Keep `artifacts/` navigable — a cold session should reach any output from one place.
 
+- **Routine evidence stays a line.** A PR number, test result or count that proves a task is one dated line under its task ID in `research/findings.md`, not a new artifact.
 - **Naming.** Dated outputs are `YYYY-MM-DD-<kind>-<slug>.md`, `<kind>` ∈ `analysis · finding · handoff · session · design`. Living docs appended over time keep stable names: `journal.md`, `blockers.md`, `infographic.html` (plus any project-specific source-of-truth doc).
 - **Revision anchors.** Archived revision `R4` starts with `<a id="revision-r4"></a>` in `journal.md`; its `tasks.md` tombstone links directly to `artifacts/journal.md#revision-r4`.
 - **Header.** Every artifact opens with a one-line blockquote that names its origin: `> **Kind:** … · **Source:** tasks.md revision R7 (or a Phase) · **Date:** YYYY-MM-DD · **Index:** [README.md](README.md)`.
