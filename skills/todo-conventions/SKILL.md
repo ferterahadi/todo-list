@@ -206,6 +206,38 @@ not need the staging proof, the production approval, or the observation window. 
 stages that do wait say so with a marker. When a production step starts a clock, the
 session that ticks it writes the real date into the next task's `@wait`.
 
+**A window earns its place.** An observation window's task text names the failure it
+would catch ("7 clean days: no report timeout"). Chain a window with `@after` only to
+the stage whose result it watches. Windows on independent changes run at the same time,
+so never chain one window after another unless the second watches what the first
+changed. A window whose task cannot name its failure is ceremony; cut it.
+
+**The finish date** is the latest end among the open chains: for each open task, add its
+own window to the windows of the tasks it waits on through `@after`, counting from the
+`@wait` date when a clock has started and from today when it has not. Owner and external
+holds count as zero days but are listed. `plan.md` § Constraints records the date and
+the chain that sets it as `Finish date: <date> — <handle> (<n>d) → <handle> (<n>d) → …`;
+whoever changes a hold or a window rewrites that line.
+
+## Re-checking holds
+
+A hold is a claim that something must happen first. Claims go stale as work lands. Test
+each open hold against what has shipped and what the system shows now:
+
+| The hold fails when… | Example | Proposal |
+|---|---|---|
+| The risk it guards is gone | the mirror writer it watches is already off | drop the hold |
+| Its evidence already exists | logs show the 7 clean days already happened | tick it with that evidence |
+| It waits behind a window it could overlap | a 14-day pause queued after an unrelated 7-day soak | run both now and shorten the chain |
+| Part of the task needs nothing it waits for | the code half of "flip and remove" | split the stage and run that part |
+
+A failed hold becomes a proposal with its evidence, never a silent edit. Dropping or
+shortening a hold, or ticking it on existing evidence, changes when a production or
+irreversible step happens. That is the owner's call: ask as part of the approval batch
+(`todo-execute` Step 2.5). After an approved change, record it as the next numbered
+decision in `plan.md`, adjust the markers through `/todo-sync`, and rewrite the finish
+date. A hold that passes stays as it is and needs no report.
+
 ## Revision tags
 
 A `### R<n>` heading under `## Revisions` ends in one lowercase tag; readers accept

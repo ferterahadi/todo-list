@@ -14,6 +14,7 @@ How we'll know it's done and good. Observable, checkable outcomes — not tasks.
 
 ## Constraints
 - Deadlines, tech stack limits, non-negotiables
+- Finish date: <date> — <handle> (<n>d) → <handle> (<n>d) (only when tasks wait on windows or people)
 
 ## Scope
 **In:** what's included  

@@ -125,7 +125,9 @@ Fill in the project's `plan.md`:
 - **Goal**: one sentence — what success looks like
 - **Context**: background a future agent session needs to execute without asking questions
 - **Success Criteria**: observable, checkable outcomes (the expectation) — written as a `- [ ]` list, distinct from tasks. These are what `todo-revise` compares completed work against, so make them concrete and testable, not aspirational
-- **Constraints**: deadlines, tech limits, non-negotiables
+- **Constraints**: deadlines, tech limits, non-negotiables, and the `Finish date:` line
+  when tasks wait on windows or other people
+  ([`../todo-conventions/SKILL.md`](../todo-conventions/SKILL.md) § Task stages)
 - **Scope**: what's in / what's out
 - **Implementation Approach**: explain the current path → proposed path in terms of the
   actual components and interfaces. Include the data/API contract, important edge and
@@ -169,6 +171,10 @@ Break the work into a concrete checklist:
   trigger with `@after(<handle>)`; the session that ticks the trigger writes the date.
   Give a task `@id(<handle>)` only when another task follows it. "After 7 clean days",
   "with owner approval" and "before 8.20" in task text are holds nobody can query.
+- **Plan the shortest finish.** Each window names the failure it catches, and windows
+  overlap unless one watches what the other changed (§ Task stages). Gather the owner
+  approvals the plan needs so one conversation can grant them, rather than one per
+  session. Work out the finish date and write it in `plan.md` § Constraints.
 - When the project has distinct phases, write each as `### Phase N — title` under
   `## Tasks` (`N` is a number with an optional letter, e.g. `6a`); a single-phase project
   lists its tasks straight under `## Tasks`. Task IDs are positional — `2.3` is the third
@@ -213,6 +219,10 @@ shown:
   `python3 <todo-graph-skill-dir>/scripts/graph-report.py tasks "$TODO_HUB" <short-name> --runnable`:
   no `ERROR` row, and at least one `TASK` row unless the whole plan waits on someone —
   a plan with nothing runnable and no stated reason is mis-marked.
+- [ ] **Finish-date test**: when any task waits on a window or a person, `plan.md`
+  § Constraints has a `Finish date:` line naming the chain that sets it. Every window on
+  that chain names the failure it catches. No window waits behind another unless it
+  watches what the other changed. If the chain can be shortened, shorten it now.
 - [ ] **Project-graph test**: after writing Relationships, check this project only —
   `python3 <todo-graph-skill-dir>/scripts/graph-report.py context "$TODO_HUB" <short-name>`
   (validate `<short-name>` first; `todo-conventions` § Placeholder safety). An `ERROR` line
@@ -233,8 +243,8 @@ shown:
 
 Render a compact, decision-quality preview and link the full `plan.md` and `tasks.md` by
 their verified absolute paths. Include the current → proposed path, one representative
-implementation task with its proof, and the main unresolved choice or risk. The preview
-helps scanning; it must not hide the design the user is being asked to accept. If the user
+implementation task with its proof, the finish date and the chain that sets it, and the
+main unresolved choice or risk. The preview helps scanning; it must not hide the design the user is being asked to accept. If the user
 asked for a detailed plan in the conversation, show the relevant design and task detail
 directly rather than offering to reveal it later.
 

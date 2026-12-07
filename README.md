@@ -129,7 +129,7 @@ to a specific release, use its tag in the following commands:
 
 ```bash
 codex plugin marketplace remove todo-list
-codex plugin marketplace add ferterahadi/todo-list --ref v1.19.0
+codex plugin marketplace add ferterahadi/todo-list --ref v1.20.0
 codex plugin add todo-list@todo-list
 ```
 

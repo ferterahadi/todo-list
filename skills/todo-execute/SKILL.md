@@ -87,7 +87,8 @@ ID and its text together through orientation, grouping, any sequential fallback,
 reconciliation. An unmet prerequisite outside the selection is a blocker.
 
 File order breaks ties; it is not a dependency. A held task never stops the runnable
-tasks after it. When nothing is runnable, skip to Step 7 without creating a worktree or
+tasks after it. When nothing is runnable, still orient (Step 2) and run Step 2.5, which
+may free tasks. Skip to Step 7 only if it frees none, without creating a worktree or
 changing status: report what each held task waits on and the next wake date.
 
 ## Step 2 — Orient yourself
@@ -112,6 +113,26 @@ does not need a repo path.
 If the project names a target repo and that path does not exist on disk, stop here, before
 Step 3 changes anything: report the missing path and suggest `/todo-plan <name>` to correct
 it. A hub-only project (repo `-`) has no path to check.
+
+## Step 2.5 — Re-check holds and ask for approvals up front
+
+Holds decide when the project finishes, so test them before you work around them.
+
+1. **Re-check every `HELD` row** against what has shipped and what the system shows now
+   ([`../todo-conventions/SKILL.md`](../todo-conventions/SKILL.md) § Re-checking holds).
+   Read the evidence; never reason from the task text alone. Each failed hold becomes a
+   proposal: drop, tick on existing evidence, overlap, or split.
+2. **Gather one approval batch.** Include every `@wait(owner: …)` row whose other
+   markers are already met, plus each proposal from item 1. Give each its task ID, the
+   exact action or command, what it unlocks, and the new finish date if approved.
+3. **Ask once, now, before the runnable work.** Use the host's question tool when it has
+   one, with one choice per item. Release each approved hold with
+   `/todo-sync <short-name> <id> release`, and record each approved hold change as
+   § Re-checking holds says. Then re-list with `--runnable` and add the freed `TASK` rows
+   to this run's selection. With a `tasks <ids>` subset, add only the IDs the user named.
+   Declined or unanswered items stay held. Skip the ask when the batch is empty, or when
+   the user said the run is unattended ("going to bed", "don't stop"); the batch then
+   goes to the Step 7 report.
 
 **Parallel mode branches off here** — jump to [Parallel mode](#parallel-mode).
 
@@ -204,8 +225,13 @@ Never batch steps 2–5 across multiple tasks. Rules of the road:
 - Complete each task fully before moving to the next
 - Target-repo code changes go in the Step 4 worktree; hub outputs (docs, analysis,
   scripts) go to `artifacts/`
-- **Follow the artifact conventions** (hub AGENTS.md → "Artifact conventions"): name a
-  dated output `YYYY-MM-DD-<kind>-<slug>.md` (`kind` ∈ analysis/finding/handoff/session/design),
+- **Keep routine evidence to one line.** A PR number, a test result, a count or a
+  command's output that proves a task gets one dated line under that task's ID in
+  `research/findings.md`. It needs no new file, manifest row or decision entry. A
+  separate artifact is for a document someone will read on its own: an analysis, a
+  finding, a design or a handoff.
+- **Follow the artifact conventions** for those documents (hub AGENTS.md → "Artifact
+  conventions"): name a dated output `YYYY-MM-DD-<kind>-<slug>.md` (`kind` ∈ analysis/finding/handoff/session/design),
   open it with the backlink header blockquote (`> **Kind:** … · **Source:** tasks.md revision R7 · **Date:** … · **Index:** [README.md](README.md)`),
   and add a row to `artifacts/README.md` — create that manifest from
   `$TODO_HUB/templates/artifacts-README.md` if it doesn't exist yet. Living docs
@@ -257,7 +283,16 @@ Appending keeps every existing ID.
 | A production change, a destructive or irreversible data change, spending money, a message to a real person, a change to a public contract, or a change to the plan's Goal or Scope | Hold the task with `@wait(owner: <the question>)` and move to the next runnable task |
 
 Ask the user mid-run only when every remaining runnable task depends on the answer.
-Everything else is asked once, together, in the Step 7 report.
+New owner questions wait until the runnable tasks run out. Then ask them together, as
+in Step 2.5. Approved tasks join this run, so the next session doesn't have to pick
+them up.
+
+**Before stopping with nothing runnable, look for a shorter path to the Goal.** Run
+§ Re-checking holds again on the holds left, since a tick this run may have made one
+moot. Ask whether a held stage can split so part of it runs now. Ask whether a window
+can start now instead of after another, and whether a check's evidence already exists.
+Offer each finding as a concrete hold change, with the finish date it would give. Go to
+Step 7 only when nothing is runnable and nothing is open for the user to answer now.
 
 ## Step 7 — Report when done
 
@@ -287,6 +322,8 @@ Update the active `index.md` row. Shipping is checked first, whether or not `pla
 
 Summarize:
 - What was completed
+- The finish date and the chain that sets it, and how far it moved this run. Rewrite the
+  `Finish date:` line in `plan.md` when it changed
 - What is held, grouped by what it waits on: dates (earliest first, with `next_wake`),
   the owner (each `@wait(owner: …)` as one question the user can answer now), other
   parties (who), and any decision you made under Step 6 with its undo
