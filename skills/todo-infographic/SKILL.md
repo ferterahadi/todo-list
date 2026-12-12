@@ -1,12 +1,12 @@
 ---
 name: todo-infographic
-description: Use when the user invokes /todo-infographic, asks to visualize a hub project, or current-session plan/task edits make its infographic stale. Builds or incrementally refreshes artifacts/infographic.html and registers it without rebuilding unchanged visual structure.
+description: Use for /todo-infographic, a hub project's visual HLD and LLD, technical review feedback, or a stale project infographic. Builds or refreshes the offline review and progress page or preserves a custom one-pager.
 ---
 
 # Project Infographic
 
-Turn one project's `plan.md` and `tasks.md` into a self-contained, scannable HTML
-one-pager. The plan remains the source of truth. Prefer the cheapest safe refresh;
+Turn one project's `plan.md` and `tasks.md` into a self-contained HTML page.
+The plan remains the source of truth. Prefer the cheapest safe refresh;
 a task checkbox change is not a design assignment.
 
 ## Hub and scope
@@ -24,6 +24,20 @@ projects active-first and record the owning registry row.
 for `semantic-refresh`, naming those projects. A hook-triggered run handles only the
 named projects, never starts a full build or legacy migration, and instead reports
 the explicit command `/todo-infographic <short-name>` for any project that needs one.
+
+## Technical plans and feedback
+
+For new technical plans with `## Functional Requirements`, use the five-tab
+[project review](references/project-review.md). Read its feedback section for
+quoted IDs and shared drafts. Run its `review` and `verify` commands for a first
+build or companion page, then register the actual verified path. Never convert
+a custom infographic in place. A request for a review of an older plan without
+structured requirements goes through `todo-plan` to prepare a reviewable draft.
+
+Existing default technical pages use Steps 1–2. An inspection with `review: true`
+uses the embedded data instead of individual HTML leaves. The same fast path
+handles added rows and approved design changes. Steps 3–5 apply only to custom
+one-pagers.
 
 ## 1. Inspect first
 
@@ -165,6 +179,7 @@ row's `infographic` cell to:
 [open](projects/<category>/<short-name>/artifacts/infographic.html)
 ```
 
+For a technical companion, use the verified `project-review.html` path instead.
 Do not create a separate infographic table. Report the generated/refreshed files,
 the mode used, and any stubs or deferred full builds with their explicit command.
 Link the HTML; do not paste it.

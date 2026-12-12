@@ -1,5 +1,9 @@
 # Infographic refresh contract
 
+Technical reviews use a fixed template and one embedded data block. Follow
+[project review](project-review.md) for that format. The individual leaf
+markers and design rebuild rules below describe custom one-pagers only.
+
 Read this reference for semantic refresh, legacy migration, and full builds. The
 markers below separate stable visual structure from values that can be updated
 without regenerating the page.

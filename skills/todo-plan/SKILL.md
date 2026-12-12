@@ -46,8 +46,11 @@ column points at the target codebase elsewhere and is not resolved against the h
 /todo-plan projects/work/queue-migration   ← full path also works
 ```
 
-Running it on a project that already has a plan is a replan — same steps, asking only what
-should change.
+For a replan, keep the approved plan and checklist in force until the user approves
+the proposed delta. Stage changes in a separate draft directory named after the
+project, including the review HTML. Check the latest canonical sources before
+applying an approved change so concurrent progress survives. An explicit user
+instruction settling the exact change counts as approval of that change.
 
 ## Step 1 — Resolve the project path
 
@@ -112,8 +115,11 @@ source · one-line summary), and fold their decisions into the plan instead of r
 After inspection, ask only for material choices the repo cannot settle: outcome and scope,
 external constraints (such as deadlines or locked technology), whether a verification MCP
 layer exists and its feature/target if so, and exact tracked-project relationships with
-a reason. Present the observed baseline and a recommendation beside each choice; batch
-open questions. Wait for answers to decisions that change the design.
+a reason. Gather foreseeable questions across all phases before implementation.
+For a technical plan, put them in the review draft with the observed baseline,
+recommendation, alternative and impact. Present them together at Step 7. Ask
+earlier only for missing input needed to draft the design. Wait for approval
+before adopting a proposed design.
 If an answer can safely be deferred, state the unknown and make its investigation an
 explicit task that gates dependent implementation. Do not turn an unknown into a guessed
 decision.
@@ -121,6 +127,14 @@ decision.
 ## Step 5 — Write plan.md
 
 Fill in the project's `plan.md`:
+
+For a technical project use the [project review tables](../todo-infographic/references/project-review.md).
+Map each functional requirement to its acceptance check, the responsible
+services and ordered interactions, and the affected contracts. Include all
+in-scope schemas. Attach open questions to the relevant IDs. Keep unresolved
+choices out of Key Decisions. In Step 6, link affected tasks with `[FR-01]` etc.
+and hold only tasks dependent on unresolved choices. A small nontechnical
+project needs no architecture tables.
 
 - **Goal**: one sentence — what success looks like
 - **Context**: background a future agent session needs to execute without asking questions
@@ -241,6 +255,14 @@ shown:
 
 ## Step 7 — Review the actual plan
 
+For a technical plan, render and verify the five-tab [project review](../todo-infographic/references/project-review.md)
+from the draft before implementation. Lead with the link, open question IDs
+and affected work. Accept comments and option selections shared from the
+page or quoted IDs directly in chat. Resolve them using that reference.
+Show the changed design and seek approval for any remaining proposed change.
+The page replaces the long example below. If unavailable, show the relevant
+decisions inline. Unrelated approved work can continue.
+
 Render a compact, decision-quality preview and link the full `plan.md` and `tasks.md` by
 their verified absolute paths. Include the current → proposed path, one representative
 implementation task with its proof, the finish date and the chain that sets it, and the
@@ -289,7 +311,7 @@ Rules for the render:
 Then ask via the host's structured choice prompt when available: "Does this plan look
 right?" with options
 "Looks right — lock it in" / "Adjust something" / "Show me the full plan.md".
-Apply changes and re-run the Step 6.5 gate on any file you edited. Nothing touches the
+Apply approved changes and re-run the Step 6.5 gate on any file you edited. Nothing touches the
 registry until the user confirms.
 
 ## Step 8 — Update the registry, once confirmed
@@ -304,9 +326,11 @@ registry until the user confirms.
   status-flip gate, moves an archived row back to `index.md`, and clears `completed` /
   `elapsed (days)` in one edit. A replan that adds no open task leaves it `done`.
 
-Then close with one line:
+For a technical review, render and verify the approved sources with the new
+status and register the link per `todo-infographic`. For an approved subset,
+keep dependent work held. If the user already requested implementation, continue
+the authorized work. Otherwise close with the review link when present and:
 
 > "Plan is set. Run `/todo-execute <short-name>` to start execution."
 
-No separate infographic offer — the Stop hook suggests `/todo-infographic <short-name>`
-when the one-pager needs building.
+For other projects the Stop hook suggests `/todo-infographic <short-name>` when needed.

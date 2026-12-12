@@ -48,6 +48,12 @@ lines. An entry missing Expected or Actual takes the normal path from Step 3.
 
 ### Infographic IDs as feedback handles
 
+For a five-tab [project review](../todo-infographic/references/project-review.md),
+resolve shared feedback drafts and chat IDs against the same plan. A discrepancy
+with approved behavior follows Step 3. For a proposed change to the design, use
+`todo-plan` in this conversation and get approval before changing the plan.
+Preserve the review ID in either case.
+
 `artifacts/infographic.html` stamps every reviewable element with a stable ID (see `todo-infographic`'s `references/design-spec.md` § Stable review IDs). When the user quotes one, resolve it by opening the infographic HTML and reading the element it labels, then route:
 
 |ID|Points at|Route|
@@ -264,5 +270,5 @@ carry detail, offer `/todo-archive <short-name>` for the sweep.
 - **Session handoff:** open revisions left at the end of a session hand off through
   `/todo-refer <short-name> resume`; `/todo-revise <short-name> R<n>` is an act-now pointer
   only. See [`../todo-conventions/SKILL.md`](../todo-conventions/SKILL.md) § Session handoff.
-- This skill edits `tasks.md` (the `## Revisions` block) and project code/artifacts — it does not rewrite `plan.md`. If a gap reveals the *plan itself* was wrong, say so and point to `/todo-plan` rather than silently editing the plan.
+- This skill edits `tasks.md` (the `## Revisions` block) and project code/artifacts. Route changes to the plan itself through `todo-plan` with the user's approval.
 - Revisions feed the infographic: the Stop hook (`infographic-staleness.sh`) applies count and status refreshes to `artifacts/infographic.html` itself and only suggests `/todo-infographic <short-name>` when rework needs a structural rebuild. It skips `done` projects.

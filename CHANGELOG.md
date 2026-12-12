@@ -8,6 +8,15 @@ All notable changes to this plugin are documented here. The format follows
 Entries are one line per user-visible change. Why a change was made lives in its pull
 request; how it works lives in the diff.
 
+## [1.22.0] — 2026-12-12
+
+### Added
+- **Technical project reviews** link requirements, architecture, contracts, decisions and verified progress in one offline page. Share feedback by ID or copy a draft to chat.
+
+### Changed
+- **Planning gathers design questions before implementation.** Proposed changes wait for approval while independent approved work continues.
+- **Codex frontier routing uses GPT-6.3 Astra.** Deep and balanced work stay on GPT-6.2 Sol and fast work stays on GPT-6 Luna.
+
 ## [1.20.0] — 2026-12-08
 
 ### Changed

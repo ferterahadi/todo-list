@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Project review</title>
+<style>
+:root{
+  --paper:#f6f7f5;--panel:#fff;--ink:#142d31;--muted:#52686b;--rule:#d9e1de;
+  --accent:#006954;--wash:#e4f3eb;--hot:#914308;--pale:#fff1d9;--nav:#102f32;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+  --sans:"Avenir Next","Segoe UI",Helvetica,sans-serif
+}
+@media(prefers-color-scheme:dark){
+  :root{--paper:#10191c;--panel:#192629;--ink:#eff5f1;--muted:#b1c3c4;--rule:#334649;
+    --accent:#80dfb8;--wash:#1c4037;--hot:#ffbf80;--pale:#47301c;--nav:#0a2327}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans);overflow-wrap:anywhere}
+h1,h2,h3,p{margin:0}
+h1{font:500 clamp(29px,3.2vw,44px)/1.13 Georgia,serif;letter-spacing:-.035em}
+h2{font-size:20px;letter-spacing:-.025em}
+h3{font-size:16px}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:4px}
+button,input,textarea,select{font:inherit;color:inherit;accent-color:var(--accent)}
+button,select{cursor:pointer;border-radius:7px;padding:8px 13px;background:var(--panel);border:1px solid var(--rule);font-size:14px;font-weight:600}
+button:hover,select:hover{border-color:var(--accent);background:var(--wash);color:var(--accent)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+button:disabled{opacity:.55;cursor:default}
+small,.muted{font-size:14px;color:var(--muted)}
+.wrapper{max-width:1170px;padding:0 34px;margin:auto}
+.flex,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.row{justify-content:space-between}
+header{background:var(--nav);color:#fff}
+header .wrapper{min-height:64px;padding-block:11px}
+.brand{font-weight:650;letter-spacing:-.02em}
+.brand svg{color:#91e9be}
+.crumb{font:13px var(--mono);color:#c4d6d1;border-left:1px solid #547071;padding-left:16px}
+header button{background:#c1f3d8;color:#113f34;border-color:#c1f3d8}
+nav{background:var(--panel);box-shadow:0 1px var(--rule);position:sticky;top:0;z-index:1}
+nav .flex{flex-wrap:nowrap;gap:clamp(14px,3vw,40px);overflow-x:auto}
+nav a{display:block;font-size:15px;color:var(--muted);padding:16px 0 13px;border-bottom:3px solid transparent;font-weight:600;white-space:nowrap}
+nav a[aria-current]{color:var(--accent);border-color:var(--accent)}
+nav a:hover{text-decoration:none;color:var(--accent)}
+main{padding-block:32px 20px}
+main>*+*,.stack>*+*{margin-top:20px}
+.eyebrow,.label,.id,th{font:600 12px/1.45 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.eyebrow,.id{color:var(--accent)}
+.eyebrow{margin-bottom:9px}
+.lead{font-size:17px;max-width:80ch;color:var(--muted);margin-top:12px}
+.id{display:inline-block;letter-spacing:.01em;background:var(--wash);border-radius:4px;padding:3px 7px;white-space:nowrap}
+.badge{font-size:13px;font-weight:600;padding:3px 9px;border-radius:6px;color:var(--muted);background:var(--paper)}
+.warn{background:var(--pale);color:var(--hot)}
+.good{background:var(--wash);color:var(--accent)}
+.panel{border:1px solid var(--rule);background:var(--panel);border-radius:13px;min-width:0}
+.pad{padding:22px 24px}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:18px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin:14px 0}
+.num{font:500 36px/1.2 Georgia,serif;letter-spacing:-.03em}
+.num span{font-size:22px;color:var(--muted)}
+.label,th{color:var(--muted)}
+.track{height:7px;border-radius:4px;background:var(--rule);overflow:hidden;margin-top:8px}
+.track i{display:block;height:100%;background:var(--accent)}
+.callout{border-left:4px solid var(--hot)}
+.callout h3{font-size:19px;margin:14px 0 6px;line-height:1.35}
+.callout p{margin-bottom:14px}
+.primary{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+.link{padding:4px 0;font-size:14px;font-weight:600;color:var(--accent)}
+.line{border-top:1px solid var(--rule);padding:15px 22px}
+.line:hover{background:var(--paper)}
+.scroller{overflow-x:auto}
+table{border-collapse:collapse;width:100%;text-align:left}
+th,td{padding:14px 18px;vertical-align:top;border-top:1px solid var(--rule)}
+th{background:var(--paper);font-size:11px}
+td{min-width:110px}
+td:first-child{min-width:auto}
+td p{margin-top:4px}
+td small,td button+a{display:block;margin-top:6px}
+td .badge{display:inline-block;white-space:nowrap}
+td strong{overflow-wrap:normal}
+tr td:first-child{min-width:86px}
+tbody tr:hover{background:var(--paper)}
+.switch{display:flex;padding:4px;background:var(--panel);border:1px solid var(--rule);border-radius:10px}
+.switch button{border:none;padding:7px 11px;color:var(--muted)}
+.switch [aria-pressed=true]{color:var(--panel);background:var(--accent)}
+.filter{max-width:100%;text-overflow:ellipsis}
+.map{overflow-x:auto;background:radial-gradient(var(--rule) .8px,transparent .9px) 0 0 / 15px 15px}
+svg.network{display:block;margin:auto;min-width:660px;width:100%;max-width:990px;font-size:14px}
+.network text{fill:var(--ink);font-weight:600}
+.network .node{fill:var(--panel);stroke:var(--muted)}
+.network .change{fill:var(--wash);stroke:var(--accent);stroke-width:1.5}
+.network .tag{fill:var(--accent);font:600 12px var(--mono)}
+.network a:hover rect,.network a:focus rect{stroke:var(--accent);stroke-width:3}
+.network path.edge{fill:none;stroke:var(--muted);stroke-width:1.8}
+.network .flow{fill:var(--panel);stroke:var(--rule)}
+.top{margin-bottom:16px}
+.note{white-space:pre-line}
+.actions{margin-top:16px}
+.answers{display:grid;gap:10px;margin:14px 0}
+.answers label{padding:13px;cursor:pointer;border:1px solid var(--rule);border-radius:9px}
+.answers label:has(:checked){background:var(--wash);border-color:var(--accent)}
+textarea{width:100%;padding:12px;background:var(--paper);border:1px solid var(--rule);border-radius:8px;min-height:96px;resize:vertical}
+dialog{width:min(590px,95%);color:inherit;background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:24px;max-height:90vh}
+dialog::backdrop{background:#0b202999}
+footer{padding-block:14px 34px;border-top:1px solid var(--rule)}
+@media(max-width:790px){
+ .wrapper{padding-inline:16px}.grid{grid-template-columns:1fr}.pad,.line{padding:16px}
+ .crumb{display:none}.stats{gap:16px}.num{font-size:30px}nav a{font-size:13px}
+ nav .flex{gap:14px}th,td{padding:10px 12px}main{padding-top:22px}.switch button{font-size:13px}
+ .stats .label{font-size:11px}
+}
+@media print{
+ :root{--paper:white;--ink:black;--muted:#333;--panel:white;--rule:#ccc;--accent:#064;--wash:white;--hot:#830;--pale:white}
+ header,nav,button,select,.switch,dialog{display:none!important}.wrapper{padding:0}
+ .panel,tr{break-inside:avoid}.scroller,.map{overflow:visible}td{min-width:0;font-size:10pt}svg.network{min-width:0}
+}
+</style>
+</head>
+<body>
+<header><div class="row wrapper">
+<div class="flex brand"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M2 6l3 3 5-6M2 16l3 3 5-6M13 7h9M13 17h9"/></svg> Project review <span class="crumb" id="crumb"></span></div>
+<button id="feedback">Review feedback</button></div></header>
+<nav aria-label="Project views"><div class="wrapper flex" id="tabs"></div></nav>
+<div class="wrapper">
+<main id="page" tabindex="-1"><noscript>Enable JavaScript to read this offline project review.</noscript></main>
+<footer class="row muted"><span id="stamp"></span><span>Quote an ID in chat or add a comment here.</span></footer>
+</div>
+<dialog id="editor" aria-labelledby="heading"></dialog>
+<script id="todo-infographic-refresh-state" type="application/json">{}</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const state = JSON.parse($('todo-infographic-refresh-state').textContent);
+const data = state.review;
+const {services, requirements, flows, contracts, questions, decisions, tasks} = data;
+const values = state.values;
+const pending = questions.length;
+const version = state.source.plan_sha256.slice(0,12);
+const escape = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;')
+  .replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
+const fmt = text => escape(text).replace(/\`([^\`]+)\`/g,'<code>$1</code>');
+const all = [...services, ...requirements, ...flows, ...contracts, ...questions, ...decisions];
+const byId = new Map(all.map(row=>[row.id,row]));
+const item = id => byId.get(id);
+const linked = (rows,id) => rows.filter(r => r.requirements.includes(id));
+const done = rows => rows.filter(t=>t.done).length;
+const percent = (n,total) => total ? Math.round(100*n/total) : 0;
+const pill = (text,cls='') => `<span class="badge ${cls}">${escape(text)}</span>`;
+const bar = (n,total) => `<div class="track"><i style="width:${percent(n,total)}%"></i></div>`;
+const tag = id => `<span class="id">${id}</span>`;
+const jump = (route,text) => `<a href="#${route}">${text}</a>`;
+const ref = id => jump(routeFor(id),tag(id));
+const empty = msg => `<p class="pad muted">${msg}</p>`;
+const table = (head,rows) => `<div class="scroller"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+const panel = (title,body,action='') => `<section class="panel"><div class="pad row"><h2>${title}</h2>${action}</div>${body}</section>`;
+const title = (label,name) => `<div><div class="eyebrow">${label}</div><h1>${escape(name)}</h1></div>`;
+const metric = (n,total,label) => `<div><div class="label">${label}</div><div class="row"><div class="num">${n}<span> / ${total}</span></div><small>${total>0?percent(n,total)+'%':'—'}</small></div>${bar(n,total)}</div>`;
+const meta = id => questions.filter(q=>q.about===id).map(q=>jump('decisions/'+q.id,pill(q.id+' open','warn'))).join(' ');
+const textOf = r => r.behavior || r.name || r.service || r.question || r.text || r.target;
+const subject = id => id==='W1' ? data.title : textOf(item(id));
+const targetOf = id => id==='W1' ? 'overview' : id.startsWith('FR-') ? 'hld' : ({S:'lld',C:'lld',I:'hld',D:'decisions',Q:'decisions'})[id[0]];
+const routeFor = id => id==='W1' ? 'overview' : targetOf(id)+'/'+id;
+const track = id => jump('progress/'+id,'Tasks &amp; proof →');
+const editor = $('editor');
+const key = 'todo-review:'+location.pathname+':'+version;
+let drafts = {};
+let saved = false;
+try {
+  for(const [id,entry] of Object.entries(JSON.parse(localStorage.getItem(key)) || {})){
+    if((item(id)||id==='W1') && typeof entry?.comment==='string' &&
+       (entry.choice===2||questions.includes(item(id))&&[0,1].includes(entry.choice))) drafts[id]=entry;
+  }
+  saved=true;
+} catch {}
+const note = (id,label='Comment') => `<button data-note="${id}">${drafts[id]?'Edit feedback':label}</button>`;
+function badgeCount(){
+  const count = Object.keys(drafts).length;
+  $('feedback').textContent = 'Review feedback'+(count?' ('+count+')':'');
+}
+function overview(){
+  const passed = requirements.filter(r=>r.result==='Passed').length;
+  const q=questions[0];
+  return `<div>${title(escape(values['project-status'])+' &nbsp; / &nbsp; Overview',data.title)}
+      <p class="lead">${fmt(data.goal)}</p></div>
+    <div class="grid">
+      <section class="panel pad"><div class="row"><h2>Delivery</h2>${jump('progress','View progress →')}</div>
+        <div class="stats">${metric(values['task-done'],values['task-total'],'Tasks done')}${metric(passed,requirements.length,'Requirements verified')}</div>
+        <small>${values['phase-count']} phases · Verification requires a recorded test result.</small>
+      </section>
+      <section class="panel pad callout">
+        ${q ? `<div class="row">${pill(pending+' open question'+(pending===1?'':'s'),'warn')}<span>${ref(q.about)} ${tag(q.id)}</span></div>
+          <h3>${escape(q.question)}</h3><p class="muted">${escape(q.recommendation)}</p>
+          ${jump('decisions','Review decisions →')}` :
+        `<h2>Decisions</h2><p class="muted">No open questions recorded.</p>${jump('decisions','See design decisions →')}`}
+      </section>
+    </div>
+    ${requirementList()}
+    ${panel('Scope &amp; context',`<div class="line stack">${['scope','constraints','context','implementation approach'].filter(k=>data[k]).map(k=>`<div><div class="eyebrow">${k}</div><p class="note">${fmt(data[k])}</p></div>`).join('')}</div>`,note('W1','Comment on W1'))}`;
+}
+function result(r){
+  return pill(r.result,r.result==='Passed'?'good':r.result==='Failed'?'warn':'');
+}
+function requirementList(){
+  const rows = requirements.map(r=>{
+    const ts=linked(tasks,r.id), count=linked(contracts,r.id).length;
+    return `<tr><td>${ref(r.id)}</td><td>${jump('hld/'+r.id,escape(r.behavior))} ${meta(r.id)}</td>
+      <td>${jump('lld/'+r.id,count+(count===1?' contract':' contracts'))}</td>
+      <td>${jump('progress/'+r.id,ts.length?done(ts)+' / '+ts.length:'Unmapped')}</td>
+      <td>${result(r)}</td></tr>`;
+  });
+  return panel('Functional requirements',rows.length?table(['ID','Expected behavior','Low-level design','Tasks','Verification'],rows):empty('No functional requirements recorded.'),jump('hld','View architecture →'));
+}
+let view='Target';
+const modes=['Target','Changes','Main today'];
+function switcher(){
+  return `<div class="switch" aria-label="Design version">${modes.map(m=>`<button aria-pressed="${view===m}" data-view="${m}">${m}</button>`).join('')}</div>`;
+}
+const has = (x,mode) => !['—','-'].includes(mode==='Target'?x.target:x.today);
+const show = x => view==='Changes' || has(x,view);
+const changed = x => x.today!==x.target;
+const diff = x => !changed(x)? 'Unchanged' : !has(x,'Target')?'Removed': !has(x,'Main today')?'New':'Changed';
+function compare(x) {
+  const cells = view==='Changes'?[x.today,x.target]:[view==='Target'?x.target:x.today];
+  return cells.map(s=>`<td>${fmt(s)}</td>`).join('');
+}
+const cols = () => view==='Changes'?['Main today','Target']:[view];
+const filter = (rows,active,placeholder,tab) => `<select class="filter" aria-label="${placeholder}" data-route="${tab}">
+   <option value="">${placeholder}</option>${rows.map(x=>`<option value="${x.id}" ${active===x.id?'selected':''}>${x.id} · ${escape(textOf(x))}</option>`).join('')}</select>`;
+function designIntro(tab,active){
+  const hld=tab==='hld';
+  return `<div class="row">${title(hld?'High-level design':'Low-level design',hld?'Architecture & ownership':'Schemas & contracts')}
+      ${switcher()}</div><div class="row">
+      ${filter(hld?[...requirements,...flows]:[...services,...requirements,...contracts],active,hld?'All interactions':'All contracts',tab)}
+      ${active ? jump(tab,'Clear selection') : '<small>Select an ID to inspect the related design.</small>'}</div>`;
+}
+function sectionFor(r){
+  return `<div class="panel pad"><div class="row"><h2>${ref(r.id)} ${escape(r.behavior)}</h2>${note(r.id)}</div>
+    <p class="lead">Check · ${escape(r.check)}</p><div class="row actions"><div class="flex">
+    ${jump('hld/'+r.id,'Architecture')} ${jump('lld/'+r.id,'Contracts')} ${track(r.id)} ${meta(r.id)}</div>${result(r)}</div></div>`;
+}
+
+// Show every caller and dependency for one service, including reciprocal calls.
+let sequence=false, focusService='';
+const svgText=(x,y,t,cls='')=>`<text class="${cls}" x="${x}" y="${y}" text-anchor="middle">${escape(t)}</text>`;
+const short=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+const tip=`<defs><marker id="tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="var(--muted)"/></marker></defs>`;
+function serviceMap(rows,owners){
+  if(!owners.length)return empty('No services in this view.');
+  const degree=s=>rows.filter(r=>r.from===s.id||r.to===s.id).length;
+  const center=owners.find(s=>s.id===focusService)||[...owners].sort((a,b)=>degree(b)-degree(a))[0];
+  // A response shares its caller's edge. Draw each neighboring service once.
+  const neighbors=new Map();
+  for(const r of rows){
+    if(r.from!==center.id && r.to!==center.id)continue;
+    const other=r.from===center.id?r.to:r.from;
+    if(!neighbors.has(other))neighbors.set(other,[]);
+    neighbors.get(other).push(r);
+  }
+  const incoming=[],outgoing=[];
+  for(const group of neighbors.values()){
+    (group[0].to===center.id?incoming:outgoing).push(group);
+  }
+  const height=Math.max(220,Math.max(incoming.length,outgoing.length)*132+12);
+  function node(service,x,y){
+    return `<a href="#lld/${service.id}"><title>${escape(service.service)} · Open contracts</title>
+      <rect x="${x-90}" y="${y-33}" width="180" height="66" rx="10" class="node ${view!=='Main today'&&changed(service)?'change':''}"/>
+      ${svgText(x,y-7,service.id+(view==='Main today'?'':' · '+diff(service)),'tag')}
+      ${svgText(x,y+16,short(service.service,21))}</a>`;
+  }
+  function side(list,direction){
+    return list.map((group,i)=>{
+      const y=height*(i+.5)/list.length, mid=height/2;
+      const first=group[0];
+      const other=item(direction===1?first.to:first.from);
+      const caption=r=>view==='Main today'||!has(r,'Target')?r.today:r.target;
+      const x=495+direction*184;
+      const end=495+direction*285, start=495+direction*90;
+      const both=group.some(r=>r.from!==first.from);
+      const labels=group.slice(0,2).map((r,j)=>{
+        const t=group.length===1?0:(j?12:-12);
+        let line=short(caption(r),20);
+        if(group.length>1)line=r.id+' · '+short(caption(r),14);
+        if(group.length>2&&j===1)line='+'+(group.length-1)+' calls';
+        return svgText(x,y+t+(group.length===1?12:4),line,'tag');
+      });
+      return `<path class="edge" d="M${start} ${mid} H${start+direction*24} V${y} H${end}"
+        ${direction===1||both?'marker-end="url(#tip)"':''} ${direction===-1||both?'marker-start="url(#tip)"':''}/>
+        ${node(other,495+direction*375,y)}
+        <a href="#hld/${first.id}"><title>${escape(group.map(caption).join(' · '))}</title>
+          <rect class="flow" x="${x-81}" y="${y-26}" width="162" height="52" rx="7"/>
+          ${group.length===1?svgText(x,y-6,first.id+(view==='Changes'?' · '+diff(first):''),'tag'):''}
+          ${labels.join('')}</a>`;
+    }).join('');
+  }
+  return `<div class="map"><svg class="network" viewBox="0 0 990 ${height}" aria-label="Callers and dependencies of ${escape(center.service)}">
+    ${tip}${node(center,495,height/2)}${side(incoming,-1)}${side(outgoing,1)}</svg></div>
+    <div class="line row"><label>Focus <select class="filter" id="center">
+      ${owners.map(s=>`<option value="${s.id}" ${center===s?'selected':''}>${escape(s.service)}</option>`).join('')}
+    </select></label><small>Choose a service on the map to open its contracts.</small></div>`;
+}
+
+// A sequence diagram with the same lane order for both versions.
+function network(rows){
+  const lanes = services.filter(s=>rows.some(x=>x.from===s.id || x.to===s.id));
+  if(!lanes.length) return empty('No interactions in this view.');
+  const col=224, width=Math.max(660,lanes.length*col),height=104+rows.length*69;
+  const pos=id=> (lanes.findIndex(s=>s.id===id)+.5)*width/lanes.length;
+  const headers=lanes.map(s=>{
+    const x=pos(s.id);
+    return `<path d="M${x} 77 V${height-12}" stroke="var(--muted)" stroke-dasharray="3 6" opacity=".6"/>
+      <a href="#lld/${s.id}"><title>${escape(s.service)} · Open contracts</title>
+      <rect x="${x-94}" y="16" width="188" height="61" rx="9" class="node ${view!=='Main today'&&changed(s)?'change':''}"/>
+      ${svgText(x,39,s.id+(view==='Main today'?'':' · '+diff(s)),'tag')}${svgText(x,61,short(s.service,22))}</a>`;
+  });
+  const messages=rows.map((r,i)=>{
+    const a=pos(r.from),b=pos(r.to),y=133+i*69,mid=(a+b)/2;
+    const caption=view==='Main today'||!has(r,'Target')?r.today:r.target;
+    const arrow=a===b?`M${a} ${y} h58 v18 h-58`:`M${a} ${y} H${b}`;
+    return `<path class="edge" d="${arrow}" marker-end="url(#tip)"/>
+      <a href="#hld/${r.id}"><title>${escape(caption)}</title>
+      <rect class="flow" x="${mid-107}" y="${y-40}" width="214" height="31" rx="6"/>
+      ${svgText(mid,y-20,r.id+' · '+short(caption,21),'tag')}</a>`;
+  });
+  return `<div class="map"><svg class="network" style="min-width:${width*.79}px" viewBox="0 0 ${width} ${height}" aria-label="Service interactions, in call order">
+    ${tip}
+    ${headers.join('')}${messages.join('')}</svg></div>`;
+}
+function hld(id){
+  const req = requirements.find(r=>r.id===id);
+  const flow = (req?linked(flows,id):flows.filter(r=>!id||r.id===id)).filter(show);
+  const owners = services.filter(s=>show(s)&&(!id||flow.some(r=>[r.from,r.to].includes(s.id))));
+  return designIntro('hld',id)+(req?sectionFor(req):'')+
+    panel(sequence?'Call sequence':'Service map',sequence?network(flow):serviceMap(flow,owners),
+      `<button id="diagram">Show ${sequence?'service map':'call sequence'}</button>`)+
+    panel('Ownership',owners.length?table(['Service',...cols(),'Outside its role','Review'],owners.map(s=>`<tr>
+      <td>${ref(s.id)} <strong>${escape(s.service)}</strong><small>${jump('lld/'+s.id,'View contracts →')}</small></td>
+      ${compare(s)}<td>${fmt(s.excludes)}</td><td>${note(s.id)} ${meta(s.id)}</td></tr>`)):empty('No services in this view.'))+
+    panel('Calls &amp; failure handling',flow.length?table(['Step','From → to',...cols(),'Target failure behavior','Review'],flow.map(x=>`<tr>
+      <td>${ref(x.id)}<small>${x.requirements.map(ref).join(' ')}</small></td>
+      <td>${escape(item(x.from).service)} → ${escape(item(x.to).service)}</td>
+      ${compare(x)}<td>${fmt(x.failure)}</td><td>${note(x.id)} ${meta(x.id)}</td></tr>`)):empty('No calls in this view.'))+requirementList();
+}
+function lld(id){
+  const req = requirements.find(r=>r.id===id);
+  const rows = contracts.filter(c=>show(c)&&(!id||c.id===id||c.service===id||c.requirements.includes(id)));
+  return designIntro('lld',id)+(req?sectionFor(req):'')+panel('Contract inventory',
+    rows.length ? table(['ID','Name &amp; service',...cols(),'Access','Review'],rows.map(c=>`<tr>
+      <td>${ref(c.id)}<small>${c.requirements.map(ref).join(' ')}</small></td>
+      <td><strong>${fmt(c.name)}</strong><small>${jump('lld/'+c.service,escape(item(c.service).service))} · ${escape(c.kind)}</small></td>
+      ${compare(c)}<td>${fmt(c.access)}</td><td>${note(c.id)} ${meta(c.id)}</td></tr>`))
+    :empty('No matching contracts. Try a different service or version.'),jump('hld','View architecture →'));
+}
+function decisionPage(id){
+  const focus=x=>x.id===id?0:1;
+  const ordered=rows=>[...rows].sort((a,b)=>focus(a)-focus(b));
+  const questionCards = ordered(questions).map(q=>`<div class="line" id="focus-${q.id}">
+    <div class="flex">${tag(q.id)} <strong>${escape(q.question)}</strong> ${pill('Open','warn')}</div>
+    <div class="grid actions"><div><div class="label">Recommended</div>${escape(q.recommendation)}</div>
+      <div><div class="label">Alternative</div>${escape(q.alternative)}</div></div>
+    <p class="muted actions">${escape(q.impact)}</p>
+    <div class="row actions">${jump(routeFor(q.about),'About '+q.about+' · '+escape(subject(q.about)))}${note(q.id,'Choose or comment')}</div></div>`).join('');
+  const chosen = ordered(decisions).map(d=>`<div class="line" id="focus-${d.id}" data-todo-review-id="${d.id}">
+    <div class="row"><span>${tag(d.id)} ${meta(d.id)}</span>${note(d.id)}</div>
+    <p>${fmt(d.text)}</p></div>`).join('');
+  return title('Design review','Decisions')+
+    panel('Open questions',questionCards||empty('No outstanding questions recorded.'),pill(pending+' open',pending?'warn':'good'))+
+    panel('Key decisions',chosen||empty('No decisions recorded.'))+
+    (data['trade-offs']?panel('Trade-offs &amp; limitations',`<p class="line note">${fmt(data['trade-offs'])}</p>`):'');
+}
+function progress(id){
+  const req = requirements.find(r=>r.id===id);
+  const list = req?linked(tasks,id):tasks;
+  const checks = req?[req]:requirements;
+  const phases=[...state.phases,{key:null,title:'Other work'}].map(phase=>{
+    const rows=list.filter(t=>t.phase===phase.key);
+    if(!rows.length)return '';
+    return panel(escape(phase.title),bar(done(rows),rows.length)+rows.map(t=>`<div class="line">
+        <div class="flex">${t.done?pill('Done','good'):pill('Open')}
+        ${t.requirements.map(ref).join(' ')} ${fmt(t.text.replace(/\[FR-\d+\]/g,''))}</div></div>`).join(''),
+        pill(done(rows)+' / '+rows.length+' done'));
+  }).join('');
+  return `<div class="row">${title('Progress',done(list)+' of '+list.length+' tasks done')}
+      ${filter(requirements,id,'All requirements','progress')}</div>`+
+    (req?sectionFor(req):'')+(phases||empty('No matching tasks recorded.'))+
+    panel('Verification evidence',checks.length?table(['Requirement','Acceptance check','Result','Evidence'],checks.map(r=>`<tr>
+      <td>${ref(r.id)}</td><td>${fmt(r.check)}</td><td>${result(r)}</td><td>${fmt(r.evidence)}</td></tr>`)):empty('No checks recorded.'));
+}
+const tabs = {overview:['Overview',overview],hld:['HLD',hld],lld:['LLD',lld],decisions:['Decisions',decisionPage],progress:['Progress',progress]};
+function render(reset=false){
+  const [key,requested]=location.hash.slice(1).split('/');
+  const current=Object.hasOwn(tabs,key)?key:'overview';
+  const id=item(requested)?requested:'';
+  $('tabs').innerHTML=Object.entries(tabs).map(([k,[label]])=>
+    `<a href="#${k}" ${current===k?'aria-current="page"':''}>${label}</a>`).join('');
+  $('page').innerHTML=tabs[current][1](id);
+  if(reset) {
+    window.scrollTo(0,0);
+    if(current==='decisions' && id) $('focus-'+id)?.scrollIntoView({block:'center'});
+    $('page').focus({preventScroll:true});
+  }
+  badgeCount();
+}
+function openEditor(id){
+  const q=questions.find(q=>q.id===id);
+  const draft=drafts[id]||{};
+  editor.innerHTML=`<div class="row top">${tag(id)} <button data-close>Cancel</button></div>
+    <h2 id="heading">${escape(subject(id))}</h2>
+    ${q?`<div class="answers">
+      ${[q.recommendation,q.alternative,'Comment only'].map((a,i)=>`<label>
+        <input type="radio" name="choice" value="${i}" ${(draft.choice??2)===i?'checked':''}>
+        ${escape(a)} ${i===0?pill('Recommended','good'):''}</label>`).join('')}</div>
+      <p class="muted">${escape(q.impact)}</p>`:''}
+    <label><span class="label">Your feedback</span>
+      <textarea placeholder="What should change?">${escape(draft.comment||'')}</textarea></label>
+    <p class="muted">Save here, then use Review feedback to share in chat.</p>
+    <div class="row actions"><button id="remove" ${drafts[id]?'':'disabled'}>Remove</button>
+      <button class="primary" id="save">Save draft</button></div>`;
+  const field=editor.querySelector('textarea');
+  $('remove').onclick=()=>{ delete drafts[id]; persist(); };
+  $('save').onclick=()=>{
+    const comment=field.value.trim();
+    const choice=Number(editor.querySelector('input:checked')?.value??2);
+    if(!comment&&choice===2){field.focus();field.placeholder='Choose an answer or enter a comment.';return;}
+    drafts[id]={comment,choice};
+    persist();
+  };
+  editor.showModal();
+}
+function persist(){
+  try{localStorage.setItem(key,JSON.stringify(drafts));saved=true;}catch{saved=false;}
+  editor.close();
+  render();
+  if(!saved && Object.keys(drafts).length)summary();
+}
+function summary(){
+  const ids=Object.keys(drafts);
+  const body=ids.map(id=>{
+    const {choice,comment}=drafts[id], q=item(id);
+    const pick=choice===0?q.recommendation:choice===1?q.alternative:'';
+    return id+' · '+subject(id)+'\n'+[pick&&'Choice: '+pick,comment].filter(Boolean).join('\n');
+  }).join('\n\n');
+  const packet='Project review · '+data.project+' · plan '+version+'\n\n'+body;
+  editor.innerHTML=`<div class="row top"><h2 id="heading">Review feedback</h2><button data-close>Close</button></div>
+    ${ids.length?`<div class="flex top">${ids.map(id=>`<button data-note="${id}">Edit ${id}</button>`).join('')}</div>
+      <textarea style="min-height:210px" readonly aria-label="Feedback to share">${escape(packet)}</textarea>
+      <p class="muted" id="message" role="status">Paste in chat for review. Nothing is sent automatically.
+      ${saved?'Drafts stay in this browser for this plan version.':'Copy before leaving this page.'}</p>
+      <div class="row actions"><button id="download">Save text file</button><button id="copy" class="primary">Copy for chat</button></div>`:
+      '<p>Choose a question or comment on any review ID. Your drafts will appear here. You can also quote IDs directly in chat.</p>'}`;
+  if(ids.length){
+    $('copy').onclick=async()=>{
+      try{await navigator.clipboard.writeText(packet); $('message').textContent='Copied. Paste the feedback in chat.';}
+      catch{editor.querySelector('textarea').select(); $('message').textContent='Text selected. Copy it with your keyboard and paste in chat.';}
+    };
+    $('download').onclick=()=>{
+      const link=document.createElement('a');
+      link.download=data.project+'-feedback.txt';
+      link.href=URL.createObjectURL(new Blob([packet],{type:'text/plain'}));
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+    };
+  }
+  editor.showModal();
+}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(!button)return;
+  if(button.id==='diagram'){sequence=!sequence;render();}
+  if(button.hasAttribute('data-close'))editor.close();
+  if(button.dataset.note){editor.close();openEditor(button.dataset.note);}
+  if(button.dataset.view){view=button.dataset.view;render();}
+});
+document.addEventListener('change',event=>{
+  if(event.target.id==='center'){focusService=event.target.value;render();}
+  const tab=event.target.dataset.route;
+  if(tab)location.hash=tab+(event.target.value?'/'+event.target.value:'');
+});
+window.addEventListener('hashchange',()=>render(true));
+$('feedback').onclick=summary;
+$('stamp').textContent='Updated '+values['generated-date']+' · plan.md · '+version;
+$('crumb').textContent=data.project;
+document.title=data.title+' · Project review';
+render();
+</script>
+</body>
+</html>

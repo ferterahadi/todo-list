@@ -71,6 +71,21 @@ Each project has a `plan.md` for its goal and decisions and a `tasks.md` for its
 You can edit both as plain Markdown. Code changes go in the linked repository. Research
 and writing projects can live entirely in the hub.
 
+### Review a technical plan
+
+Ask “Show me the project review for example-feature.” New technical plans open
+in one offline HTML page. **Overview** lists the requirements. **HLD** shows
+the high-level design and who owns each service. Select a service to see its
+schemas and APIs in **LLD**, the low-level design. Switch between the target,
+the changes and today's implementation.
+
+**Decisions** gathers open questions before implementation. Quote an ID in
+chat or choose an answer and add comments on the page. Use **Review feedback**
+to copy the draft into chat or attach the downloaded text. The agent updates
+the plan after approval and can continue unrelated approved work while you
+decide. **Progress** separates finished tasks from requirements with passing
+checks. [Review format and example](skills/todo-infographic/references/project-review.md)
+
 ## The 16 commands
 
 Use plain language or choose a skill by name. In Claude Code, use `/todo-list:todo-plan`
@@ -91,7 +106,7 @@ for `todo-plan`. In Codex, use `$todo-list:todo-plan`.
 | `todo-sync` | Update a project’s recorded status or audit it against Git. |
 | `todo-archive` | Move finished work into the archive. |
 | `todo-review-handoff` | Give a reviewer the findings that need their decision. |
-| `todo-infographic` | Turn a plan into a one-page HTML graphic. |
+| `todo-infographic` | Open a technical project review or refresh a custom HTML infographic. |
 | `todo-learn` | Save a correction for future sessions in that repo. |
 | `todo-style` | Preview, install, or restore an optional response style. |
 
@@ -129,7 +144,7 @@ to a specific release, use its tag in the following commands:
 
 ```bash
 codex plugin marketplace remove todo-list
-codex plugin marketplace add ferterahadi/todo-list --ref v1.20.0
+codex plugin marketplace add ferterahadi/todo-list --ref v1.22.0
 codex plugin add todo-list@todo-list
 ```
 

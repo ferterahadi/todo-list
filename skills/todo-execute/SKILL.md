@@ -125,8 +125,12 @@ Holds decide when the project finishes, so test them before you work around them
 2. **Gather one approval batch.** Include every `@wait(owner: …)` row whose other
    markers are already met, plus each proposal from item 1. Give each its task ID, the
    exact action or command, what it unlocks, and the new finish date if approved.
-3. **Ask once, now, before the runnable work.** Use the host's question tool when it has
-   one, with one choice per item. Release each approved hold with
+3. **Present the batch before implementation.** Include any new material questions
+   found while reading the plan, linked to their review IDs. Reuse answers already
+   supplied. Prefer a non-blocking question when independent approved tasks exist.
+   If the host only offers a blocking prompt, put the questions in the review page
+   or a progress update and keep working. Wait only for the affected actions.
+   Release each approved hold with
    `/todo-sync <short-name> <id> release`, and record each approved hold change as
    § Re-checking holds says. Then re-list with `--runnable` and add the freed `TASK` rows
    to this run's selection. With a `tasks <ids>` subset, add only the IDs the user named.
@@ -275,6 +279,12 @@ the proof or the clock remains — split the task per § Task stages: tick the f
 stage, and leave the waiting stage as its own held line appended to the same phase.
 Appending keeps every existing ID.
 
+An approved plan remains in force even if you discover a better approach.
+Propose the difference through `todo-plan` before changing an agreed approach,
+architecture, ownership, requirement, contract or scope. Never adopt it silently.
+Hold only dependent tasks. Continue independent work under the approved plan.
+In parallel mode the coordinator applies the same rule for every worker.
+
 **When the plan doesn't answer a question, sort the choice before stopping:**
 
 | The choice is… | Do |
@@ -295,6 +305,13 @@ Offer each finding as a concrete hold change, with the finish date it would give
 Step 7 only when nothing is runnable and nothing is open for the user to answer now.
 
 ## Step 7 — Report when done
+
+On a technical review project, record only directly observed acceptance checks
+in the [Requirement Checks table](../todo-infographic/references/project-review.md)
+in `tasks.md`. Leave checks reserved for a later verification run pending.
+Refresh and verify the page after updating the registry. Include both task
+completion and requirements verified in the report. A page error never blocks
+independent work.
 
 Re-run the Step 1.5 graph context immediately before any status flip to `done`.
 Dependencies can regress during a long execution session; a newly unsatisfied hard edge
