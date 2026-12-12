@@ -341,4 +341,19 @@ expect_contains "block with notice" "$out" '"decision":"block"'
 expect_contains "block with notice" "$out" '"systemMessage"'
 expect_contains "block with notice" "$out" '/todo-infographic alpha'
 
+# Technical reviews take the same silent path for a schema edit and a task tick.
+technical="$hub/projects/work/example-feature"
+cp -R "$repo_root/seed/projects/work/example-feature" "$technical"
+printf '| example-feature | projects/work/example-feature | %s | ready | - | - | - | - | - |\n' "$elsewhere" >> "$hub/index.md"
+python3 -B "$refresh" review "$technical" --status ready --date 2026-01-01 >/dev/null
+printf '{}\n' > "$transcripts/session-technical.jsonl"
+sleep 1
+sed -i.bak 's/last_refill_ms/last_updated_ms/' "$technical/plan.md"
+sed -i.bak 's/- \[ \] Add a token-bucket/- [x] Add a token-bucket/' "$technical/tasks.md"
+out="$(PYTHONDONTWRITEBYTECODE=1 run_hook "$elsewhere" session-technical)"
+expect_empty "review data refresh" "$out"
+python3 -B "$refresh" verify "$technical" >/dev/null || fail "technical review did not refresh"
+grep -Fq '"task-done":"1"' "$technical/artifacts/infographic.html" || fail "missing tick"
+grep -Fq 'last_updated_ms' "$technical/artifacts/infographic.html" || fail "missing contract"
+
 printf 'ok - infographic staleness hook contract\n'

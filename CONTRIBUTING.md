@@ -154,6 +154,9 @@ Run `tests/infographic-refresh-contract.sh` and `tests/infographic-parser-contra
 changes to `refresh-infographic.py`. The parser contract pins the canonical task and phase
 rule (level-3 and decimal phases, flat lists, Revisions checkboxes, commented and fenced
 checkboxes), stub detection, and legacy pages whose phase blocks don't match `tasks.md`.
+Run `python3 tests/infographic-review-contract.py` for the [technical review
+format](skills/todo-infographic/references/project-review.md). The hook contract
+also checks that a task tick and a schema edit refresh the review silently.
 
 Run `tests/push-contract.sh` for changes to `/todo-push` or its helpers. It stubs `gh` on
 `PATH` and drives scratch repos with local bare remotes, so it never talks to GitHub. It must

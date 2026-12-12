@@ -227,6 +227,10 @@ never counts as open work:
   revisions).
 - Leave `plan.md` and `research/` untouched — this skill edits `tasks.md`, the owning
   registry row, and `artifacts/journal.md` only when it archives a closed revision.
+- For a technical project with a review page, reconcile the optional
+  [Requirement Checks table](../todo-infographic/references/project-review.md)
+  in `tasks.md` only for acceptance checks attested by this run. Include the run ID.
+  Never infer a pass from coverage, task completion or an unrelated green test.
 
 ## Step 6 — Set the project status
 
@@ -270,6 +274,10 @@ not on disk), or any `unknown` field (failed fetch, `gh` unauthenticated) makes 
 **unknown**, which holds `done` exactly like unshipped work — report it, never guess.
 
 ## Step 7 — Report
+
+After reconciliation, refresh and verify an existing technical review page
+even if the status just changed to done. Report page errors separately from
+the test verdict. Read-only result lookups never reach this step.
 
 Status-first, terse:
 - ✅ / ❌ / ⚠️ run verdict (or ⚠️ blocked + the blocker reason).

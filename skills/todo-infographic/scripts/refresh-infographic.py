@@ -328,6 +328,7 @@ class TaskModel:
     phases: list[Phase]
     unphased_sha256: str | None
     unphased_content: str
+    rows: list[dict[str, Any]]
 
 
 def _blank_checkbox(line: str) -> str:
@@ -350,6 +351,7 @@ def parse_tasks(tasks: str) -> TaskModel:
     section_is_phase = False
     current: dict[str, Any] | None = None
     unphased: list[str] = []
+    rows = []
 
     def finish() -> None:
         nonlocal current
@@ -401,6 +403,11 @@ def parse_tasks(tasks: str) -> TaskModel:
         checkbox = CHECKBOX_RE.match(line)
         if checkbox and counting:
             total += 1
+            rows.append({
+                "done": checkbox.group(2).lower() == "x",
+                "text": line[checkbox.end():].strip(),
+                "phase": phase_key(current["title"]) if current else None,
+            })
             if checkbox.group(2).casefold() == "x":
                 done += 1
             if current is None and section != "revisions":
@@ -423,6 +430,7 @@ def parse_tasks(tasks: str) -> TaskModel:
         phases=phases,
         unphased_sha256=sha256_text("\n".join(unphased)) if unphased else None,
         unphased_content="\n".join(unphased),
+        rows=rows,
     )
 
 
@@ -1111,10 +1119,10 @@ def parse_state(document: str) -> dict[str, Any] | None:
 
 
 def write_state(document: str, state: dict[str, Any], initialize: bool) -> str:
-    payload = canonical_json(state).replace("</", "<\\/")
+    payload = canonical_json(state).replace("<", "\\u003c")
     block = f'<script id="{STATE_ID}" type="application/json">{payload}</script>'
     if STATE_RE.search(document):
-        return STATE_RE.sub(block, document, count=1)
+        return STATE_RE.sub(lambda _: block, document, count=1)
     if not initialize:
         raise RefreshError("infographic has no embedded refresh state")
     end = document_end(document, parse_source_tree(document))
@@ -1180,6 +1188,8 @@ def build_current(
         "values": values,
         "phases": [asdict(phase) for phase in phases],
         "unphased_tasks": model.unphased_content,
+        "task_rows": model.rows,
+        "checks": section_named(section_map("\n".join(_visible_markdown_lines(tasks))), r"requirement checks$") or "",
         "decision_ids": decision_ids(sections),
         "plan_sections": sections,
         "stub": stub_reasons(plan, sections),
@@ -1232,6 +1242,15 @@ def inspect_project(
     elif previous.get("schema") != SCHEMA_VERSION:
         mode = "full-build"
         reasons.append("refresh-schema-mismatch")
+    elif "review" in previous:
+        # The review template renders its structured data directly. New rows and
+        # phases don't require new markup or a model-authored prose patch.
+        check_review_template(document, previous)
+        if footprint_path:
+            raise RefreshError("technical review pages take their design from plan.md")
+        if previous["source"] != current["source"] or previous["values"] != current["values"]:
+            mode = "fast-refresh"
+            reasons.append("review-data-changed")
     else:
         current_phase_keys = {phase["key"] for phase in current["phases"]}
         count_keys = set(attr_values(document, "data-todo-phase-count"))
@@ -1300,6 +1319,7 @@ def inspect_project(
     phase_payload = [phase_by_key[key] for key in changed_phases if key in phase_by_key]
     result = {
         "mode": mode,
+        "review": previous is not None and "review" in previous,
         "reasons": sorted(set(reasons)),
         "project": str(project),
         "html": str(html_path),
@@ -1535,6 +1555,53 @@ def extract_fragment(args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
+def check_review_template(document: str, state: dict[str, Any]) -> None:
+    if (len(STATE_RE.findall(document)) != 1
+            or sha256_text(STATE_RE.sub("", document)) != state.get("template_sha256")
+            or style_hash(document) != state.get("theme", {}).get("style_sha256")):
+        raise RefreshError("the technical review template has changed outside the helper")
+
+
+def review_state(project: Path, document: str, current: dict[str, Any]) -> dict[str, Any]:
+    import project_review
+
+    sections = {name: "\n".join(_visible_markdown_lines(body))
+                for name, body in current["plan_sections"].items()}
+    state = state_from_current(current, document)
+    state["template_sha256"] = sha256_text(STATE_RE.sub("", document))
+    try:
+        state["review"] = project_review.review_data(
+            project.name, sections, current["task_rows"],
+            current["checks"], DECISION_RE,
+        )
+    except ValueError as exc:
+        raise RefreshError(f"invalid project review: {exc}") from exc
+    return state
+
+
+def write_review(project: Path, path: Path, document: str | None,
+                 current: dict[str, Any]) -> dict[str, Any]:
+    if current["stub"]:
+        raise RefreshError("fill the plan before creating a review")
+    if document is None:
+        template = Path(__file__).resolve().parents[1] / "assets/project-review.html"
+        document = read_text(template)
+    else:
+        previous = parse_state(document)
+        if not previous or "review" not in previous:
+            raise RefreshError("preserving existing infographic; specify a new --html path")
+        check_review_template(document, previous)
+    state = review_state(project, document, current)
+    updated = write_state(document, state, initialize=True)
+    check_review_template(updated, state)
+    if has_network_assets(updated):
+        raise RefreshError("review template contains a network-loaded asset")
+    if updated != document:
+        atomic_write(path, updated)
+    return {"result": "written" if updated != document else "fresh", "html": str(path),
+            "values": current["values"], "theme_css_preserved": True}
+
+
 def apply_refresh(args: argparse.Namespace) -> dict[str, Any]:
     project = Path(args.project).resolve()
     html_path = Path(args.html).resolve() if args.html else project / "artifacts/infographic.html"
@@ -1547,6 +1614,11 @@ def apply_refresh(args: argparse.Namespace) -> dict[str, Any]:
         raise RefreshError("cannot apply a refresh before the HTML exists")
     if mode == "stub":
         raise RefreshError("plan.md is an unfilled stub; fill Goal and Scope before refreshing")
+    if result["review"]:
+        if (args.content_patch or args.exact_patch or args.confirm_no_content_change
+                or args.initialize or args.expected_style_sha256):
+            raise RefreshError("review pages refresh from plan.md and tasks.md only")
+        return dict(write_review(project, html_path, document, current), mode=mode)
     if mode == "full-build" and not args.initialize:
         raise RefreshError(
             "full-build required; regenerate marked HTML, then rerun apply with --initialize"
@@ -1654,6 +1726,12 @@ def verify_project(args: argparse.Namespace) -> dict[str, Any]:
     if state is None:
         raise RefreshError("missing embedded refresh state")
     current = build_current(project, None, None, None, state)
+    if "review" in state:
+        check_review_template(document, state)
+        if state != review_state(project, document, current) or has_network_assets(document):
+            raise RefreshError("review data differs from the plan, tasks or template")
+        return {"result": "verified", "html": str(html_path), "values": state["values"],
+                "theme_css_preserved": True}
     validate_bindings(document, current)
     if state.get("source", {}).get("plan_sha256") != current["source"]["plan_sha256"]:
         raise RefreshError("plan.md is newer than the embedded refresh state")
@@ -1717,6 +1795,11 @@ def parser() -> argparse.ArgumentParser:
     common(inspect_command)
     inspect_command.add_argument("--output", help="write the compact manifest here")
 
+    review = subparsers.add_parser("review", help="create or refresh an offline technical review")
+    common(review, include_date=False)
+    review.add_argument("--date", required=True)
+    review.add_argument("--status", required=True)
+
     apply_command = subparsers.add_parser("apply", help="apply derived values and prose leaves")
     common(apply_command)
     apply_command.add_argument("--content-patch", help='JSON shaped as {"content": {...}}')
@@ -1774,6 +1857,11 @@ def main(argv: Iterable[str] | None = None) -> int:
                 project, html_path, args.date, args.status, footprint_path
             )
             emit(result, args.output)
+        elif args.command == "review":
+            project = Path(args.project).resolve()
+            path = Path(args.html).resolve() if args.html else project / "artifacts/infographic.html"
+            current = build_current(project, args.date, args.status, None, None)
+            emit(write_review(project, path, read_text(path) if path.exists() else None, current), None)
         elif args.command == "apply":
             emit(apply_refresh(args), None)
         elif args.command == "migrate":

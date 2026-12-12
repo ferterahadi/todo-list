@@ -49,6 +49,52 @@ a concurrent two-instance test checks shared accounting, and an outage test chec
 These are illustrative contracts; a real plan would cite the gateway and Redis code in
 `research/findings.md` and confirm the outage choice with the owner.
 
+## Service Ownership
+
+| ID | Service | Today | Target | Excludes |
+|---|---|---|---|---|
+| S1 | API client | Sends authenticated requests | Observes the retry delay on 429 | Setting the allowance |
+| S2 | Gateway | Authenticates and routes requests | Checks the allowance and handles denials | Storing token state locally |
+| S3 | Redis | — | Refills and consumes the shared bucket atomically | Raw API tokens |
+| S4 | Route handler | Runs business logic | Runs business logic | Rate limit decisions |
+
+## Functional Requirements
+
+| ID | Behavior | Check |
+|---|---|---|
+| FR-01 | Limit bursts to 100 requests | The 101st immediate request gets 429 |
+| FR-02 | Tell the client when to retry | Retry-After rounds up to the next whole second |
+| FR-03 | Isolate each client's allowance | Exhausting one token leaves another unaffected |
+| FR-04 | Preserve responses below the limit | 90 requests per minute with no new errors |
+| FR-05 | Share the limit across gateways | Two gateways consume the same allowance concurrently |
+| FR-06 | Stop protected calls during a Redis outage | 503 is returned before any handler runs |
+
+## Interactions
+
+| ID | Requirements | From | To | Today | Target | Failure |
+|---|---|---|---|---|---|---|
+| I1 | FR-01 FR-02 FR-03 FR-04 FR-05 FR-06 | S1 | S2 | Verify identity | Verify identity | Reject invalid credentials before throttling |
+| I2 | FR-01 FR-02 FR-03 FR-05 FR-06 | S2 | S3 | — | Consume token | On timeout return 503 |
+| I3 | FR-01 FR-02 FR-03 FR-05 | S3 | S2 | — | Return balance | If exhausted respond with 429 and Retry-After |
+| I4 | FR-01 FR-04 FR-06 | S2 | S4 | Forward all authenticated requests | Forward if allowed | Never run a handler on denial or outage |
+
+## Contracts
+
+| ID | Requirements | Service | Kind | Name | Today | Target | Access |
+|---|---|---|---|---|---|---|---|
+| C1 | FR-01 FR-03 FR-05 | S3 | Redis key | bucket:{client} | — | One hash per stable verified client key | Gateway reads and writes via atomic operation |
+| C2 | FR-01 FR-03 FR-05 | S3 | Hash field | tokens | — | Decimal · 0 to 100 · initial 100 | Updated on refill and consumption |
+| C3 | FR-01 FR-02 | S3 | Hash field | last_refill_ms | — | Integer · UTC epoch milliseconds | Updated with tokens in the same operation |
+| C4 | FR-01 FR-02 | S2 | HTTP response | 429 · Retry-After | — | Header · integer seconds rounded up | Gateway writes · client reads |
+| C5 | FR-06 | S2 | HTTP response | 503 | — | Service unavailable during a Redis failure | Gateway writes · client reads |
+| C6 | FR-04 | S4 | HTTP response | 2xx | Existing response body | Existing response body | Handler writes · client reads |
+
+## Review Questions
+
+| ID | About | Question | Recommendation | Alternative | Impact |
+|---|---|---|---|---|---|
+| Q1 | C1 | When should idle buckets expire? | Expire after a full refill interval | Retain until explicit cleanup | Expiry limits memory use. Early expiry would permit an extra burst. |
+
 ## Key Decisions
 - **D1 — Token bucket.** Refill continuously at 100/minute rather than resetting a fixed window.
 - **D2 — Atomic Redis operation.** Share and serialize bucket updates across gateway instances.
