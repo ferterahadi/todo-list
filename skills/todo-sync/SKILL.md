@@ -17,6 +17,12 @@ description: >-
 
 # Project State Skill
 
+**Before hub access**, unless sharing a caller's open snapshot, run
+`python3 <todo-conventions-skill-dir>/scripts/hub.py open`. Use its absolute `root`
+as `$TODO_HUB` for every step. In remote mode follow
+[the snapshot protocol](../todo-conventions/SKILL.md#remote-snapshots) before returning:
+save authorized edits together or close an unchanged snapshot. Never fall back to local files on error.
+
 You own the hub's **recorded state** — task checkboxes and registry rows — in both
 directions:
 

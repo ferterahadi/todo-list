@@ -24,6 +24,7 @@
 # allow the stop; {"systemMessage":"..."} for a notice; {"decision":"block",
 # "reason":"..."} (plus "systemMessage" when notices exist) to continue the turn.
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/hub-mode.sh"
 
 HUB="${TODO_HUB:-$HOME/todo}"
 case "$HUB" in "~"*) HUB="${HOME}${HUB#\~}" ;; esac

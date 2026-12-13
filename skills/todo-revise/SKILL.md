@@ -5,6 +5,12 @@ description: Use when the user invokes /todo-revise, says "fix R7", "fix the ver
 
 # Project Revision Skill
 
+**Before hub access**, unless sharing a caller's open snapshot, run
+`python3 <todo-conventions-skill-dir>/scripts/hub.py open`. Use its absolute `root`
+as `$TODO_HUB` for every step. In remote mode follow
+[the snapshot protocol](../todo-conventions/SKILL.md#remote-snapshots) before returning:
+save authorized edits together or close an unchanged snapshot. Never fall back to local files on error.
+
 You run the **Review → Gap → Revise → Verify** loop. This is the rework companion to `todo-execute`: execute *builds* tasks, revise *corrects* already-built ones against the user's expectation. The user reviews finished work, tells you the gap per item, and you turn each gap into a tracked revision task, fix it, and re-verify — looping until they accept.
 
 The point is that feedback is **per-item and structured**: every gap is tied to the original task, with expected-vs-actual captured, so the rework is never free-floating and the *why* is preserved.

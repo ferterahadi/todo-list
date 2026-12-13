@@ -5,6 +5,12 @@ description: Use when the user invokes /todo-review, says "review this against t
 
 # Project Review Skill
 
+**Before hub access**, unless sharing a caller's open snapshot, run
+`python3 <todo-conventions-skill-dir>/scripts/hub.py open`. Use its absolute `root`
+as `$TODO_HUB` for every step. In remote mode follow
+[the snapshot protocol](../todo-conventions/SKILL.md#remote-snapshots) before returning:
+close the read-only snapshot. Never fall back to local files on error.
+
 You review a repo's changes **against the hub project's plan**, closing the seam between
 `todo-execute` (build) and `todo-verify` (gate). A generic code review checks whether
 code is *good*; this skill first checks whether it's *the code the plan asked for* —

@@ -10,6 +10,7 @@
 # archive.md keeps its preamble by design: the rules for what may live there are stated
 # nowhere else.
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/hub-mode.sh"
 
 HUB="${TODO_HUB:-$HOME/todo}"
 case "$HUB" in "~"*) HUB="${HOME}${HUB#\~}" ;; esac

@@ -5,6 +5,12 @@ description: Use for /todo-infographic, a hub project's visual HLD and LLD, tech
 
 # Project Infographic
 
+**Before hub access**, unless sharing a caller's open snapshot, run
+`python3 <todo-conventions-skill-dir>/scripts/hub.py open`. Use its absolute `root`
+as `$TODO_HUB` for every step. In remote mode follow
+[the snapshot protocol](../todo-conventions/SKILL.md#remote-snapshots) before returning:
+save authorized edits together or close an unchanged snapshot. Never fall back to local files on error.
+
 Turn one project's `plan.md` and `tasks.md` into a self-contained HTML page.
 The plan remains the source of truth. Prefer the cheapest safe refresh;
 a task checkbox change is not a design assignment.

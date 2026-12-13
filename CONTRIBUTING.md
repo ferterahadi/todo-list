@@ -179,6 +179,11 @@ Run `tests/count-agreement-contract.sh` whenever a task counter changes. `graph-
 (`tasks` and `export`), `archive-report.sh`, the infographic helper, and the todo-conventions
 snippet must agree on every fixture, with the expected counts pinned.
 
+Run `bash tests/remote-hub-contract.sh` for storage changes. It uses local bare Git
+remotes and a disposable home. Every project skill must open a snapshot before hub
+access and follow the save/close protocol in `skills/todo-conventions/SKILL.md`.
+Run the local hook tests with `TODO_HUB_MODE=local` if you have a remote configured.
+
 Run `tests/bootstrap-contract.sh` for `hooks/bootstrap-hub.sh` changes. It must prove the
 hook never replaces an existing file or symlink, backfills only missing docs and templates,
 and reports customised hub docs once per shipped-doc revision.

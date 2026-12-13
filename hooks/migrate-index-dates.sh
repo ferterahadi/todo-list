@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SessionStart hook: migrate active and archived registries to the nine-column format.
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/hub-mode.sh"
 
 HUB="${TODO_HUB:-$HOME/todo}"
 case "$HUB" in "~"*) HUB="${HOME}${HUB#\~}" ;; esac

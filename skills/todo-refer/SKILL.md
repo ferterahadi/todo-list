@@ -15,6 +15,12 @@ description: >-
 
 # Project Refer Skill
 
+**Before hub access**, unless sharing a caller's open snapshot, run
+`python3 <todo-conventions-skill-dir>/scripts/hub.py open`. Use its absolute `root`
+as `$TODO_HUB` for every step. In remote mode follow
+[the snapshot protocol](../todo-conventions/SKILL.md#remote-snapshots) before returning:
+close the read-only snapshot. Never fall back to local files on error.
+
 Load a hub project's context into the current session. Read-only and cross-repo: always
 reach the hub by absolute path, and never edit `index.md`, `archive.md`, `tasks.md`,
 `plan.md`, or repo code. Acting on what you load is the follow-on command's job.

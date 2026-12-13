@@ -5,6 +5,12 @@ description: Use when the user asks whether a project's tests passed, invokes /t
 
 # Project Verify Skill
 
+**Before hub access**, unless sharing a caller's open snapshot, run
+`python3 <todo-conventions-skill-dir>/scripts/hub.py open`. Use its absolute `root`
+as `$TODO_HUB` for every step. In remote mode follow
+[the snapshot protocol](../todo-conventions/SKILL.md#remote-snapshots) before returning:
+save authorized edits together or close an unchanged snapshot. Never fall back to local files on error.
+
 You are the **check** gate in the hub's `plan → do → check → revise` loop. `todo-execute`
 *builds*; you *verify* — reading the project's result from its **verification MCP** (the
 user's verification layer) and reconciling it into todo state. You **detect and record**;

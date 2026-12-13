@@ -27,7 +27,39 @@ Your **hub** is the folder where both clients read and write your project notes.
 defaults to `~/todo`. To choose another folder, set `TODO_HUB` in your shell profile
 before starting the client.
 
-### Try it
+### Use GitHub as your hub
+
+To share an existing Markdown hub across machines, create `~/.config/todo-list/hub.json`
+on each machine. Both clients read this file. Replace the example with your own repository.
+
+```json
+{"repo": "your-account/your-hub", "branch": "main"}
+```
+
+Use a trusted repository with `index.md` at the root, ordinary files, Git 2.38+,
+Python 3.9+ and Git credentials that can fetch the branch. Saves require direct push
+permission. HTTPS is the default. Add `"ssh_host": "github.com"` or your SSH host alias
+to use SSH. Optional `name` and `email` fields set the Git identity in snapshots only.
+
+Each hub skill fetches the branch into a private snapshot. It saves authorized changes to
+`projects/`, `index.md` and `archive.md` together, then verifies the remote commit. A new
+session sees that commit automatically. Unrelated concurrent updates merge automatically.
+A rejected push, lost connection or conflict leaves the edits under
+`~/.local/share/todo-list/sessions/` for recovery. Ask the agent to retry that snapshot
+or reconcile conflicting edits. Never delete a snapshot with outstanding work.
+
+Remote mode skips local startup and stop maintenance. It does not import edits from your
+old folder. Publish any outstanding work first. Style backups stay local. To use the
+original folder again, set `TODO_HUB_MODE=local`. To select a remote via the environment
+instead of the file, set all of the following (optional SSH alias: `TODO_HUB_SSH_HOST`):
+
+```bash
+export TODO_HUB_MODE=remote
+export TODO_HUB_REPO=your-account/your-hub
+export TODO_HUB_BRANCH=main
+```
+
+### Try it locally
 
 On first use, the plugin creates a new hub with `example-feature`, a fictional API project.
 

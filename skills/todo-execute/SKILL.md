@@ -10,6 +10,12 @@ description: >-
 
 # Project Execution Skill
 
+**Before hub access**, unless sharing a caller's open snapshot, run
+`python3 <todo-conventions-skill-dir>/scripts/hub.py open`. Use its absolute `root`
+as `$TODO_HUB` for every step. In remote mode follow
+[the snapshot protocol](../todo-conventions/SKILL.md#remote-snapshots) before returning:
+save authorized edits together or close an unchanged snapshot. Never fall back to local files on error.
+
 You execute planned projects stored in a hub repo.
 
 Two modes, one skill:
@@ -212,6 +218,8 @@ and report a changed identity instead of acting on the task that now occupies it
 5. **Only now tick the checkbox.** If a previous run committed the work but left the box
    open, confirm the commit covers the task and rerun its proof before ticking it.
 6. **One-line record** of what changed and where (worktree file, artifacts path).
+7. **Remote hub only:** save the completed task and related hub files together via the
+   snapshot protocol, then reopen for the next task. Stop on an unconfirmed save.
 
 Never batch steps 2–5 across multiple tasks. Rules of the road:
 
