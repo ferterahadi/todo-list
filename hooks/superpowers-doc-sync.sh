@@ -17,6 +17,7 @@
 # the turn going so the agent records the pointers; emit nothing (exit 0) to allow
 # the stop.
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/hub-mode.sh"
 
 # Resolve the hub root the same way bootstrap-hub.sh does.
 HUB="${TODO_HUB:-$HOME/todo}"

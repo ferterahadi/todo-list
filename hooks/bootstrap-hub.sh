@@ -7,6 +7,7 @@
 # On an existing hub it backfills each missing doc or template once, and reports hub docs
 # that differ from the shipped ones once per shipped-doc revision. Otherwise it is silent.
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/hub-mode.sh"
 
 # Resolve the hub root, expanding a leading ~ if the user set one.
 HUB="${TODO_HUB:-$HOME/todo}"

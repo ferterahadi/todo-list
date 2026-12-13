@@ -5,6 +5,12 @@ description: Use when the user invokes /todo-add, says "add a new project", "cre
 
 # Project Add Skill
 
+**Before hub access**, unless sharing a caller's open snapshot, run
+`python3 <todo-conventions-skill-dir>/scripts/hub.py open`. Use its absolute `root`
+as `$TODO_HUB` for every step. In remote mode follow
+[the snapshot protocol](../todo-conventions/SKILL.md#remote-snapshots) before returning:
+save authorized edits together or close an unchanged snapshot. Never fall back to local files on error.
+
 You scaffold a new project in a hub repo and register it in `index.md`. This is the entry point that runs *before* `todo-plan`: it creates the project folder and the index row, leaving the plan content empty for `todo-plan` to fill in. Keep this skill focused on scaffolding — do not write plan content, edit tasks, or execute anything.
 
 This is light, mechanical work — a few file writes. Do it inline on the current session;

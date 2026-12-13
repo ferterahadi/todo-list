@@ -11,8 +11,9 @@ operative one-liner at the point where it binds and link back here for the reaso
 
 ## Hub location
 
-The hub root is `$TODO_HUB` — an environment variable pointing at the user's hub folder,
-default `~/todo`. Resolve **every** hub path against that absolute root: active
+Run `python3 <todo-conventions-skill-dir>/scripts/hub.py open` once per top-level hub operation.
+Use its JSON `root` as `$TODO_HUB` (local default `~/todo`) in every command, including new shells.
+Resolve **every** hub path against that absolute root: active
 `index.md`, cold `archive.md`, `templates/`, and each project's `path`, `plan.md`,
 `tasks.md`, `research/`, and `artifacts/`.
 
@@ -23,6 +24,35 @@ will scaffold the hub's files into whatever repo the session happens to be in.
 A `repo` column points at the *target* codebase somewhere else entirely — that path is not
 resolved against the hub. Neither is a same-named `index.md` sitting in the current code
 repo; it is a different file and never a substitute.
+
+## Remote snapshots
+
+When `mode` is `remote`, the configured repository and branch own the hub. Ignore any
+inherited local hub and remap explicit hub paths to the snapshot after verifying project
+identity. A failed open blocks hub access. Never seed, migrate or fall back to local data.
+Resolve the helper from this installed skill, including when invoked from another repo.
+
+1. Share the returned root with nested skills and workers. Only the outer caller finishes
+   the operation. Keep the target code repo separate. Never commit manually in the snapshot.
+2. Before returning, pausing for input, or finishing an execution checkpoint, inspect
+   `git -C "$TODO_HUB" status --short --untracked-files=all` and the actual changes.
+   Keep related checklist, registry, plan and artifact edits together. Refresh affected
+   infographics before saving. Only publish authorized hub changes. Exclude credentials,
+   unrelated files and sensitive evidence without approval. Never stage everything.
+3. With no edits run `python3 <todo-conventions-skill-dir>/scripts/hub.py close "$TODO_HUB"`.
+   With edits run the following automatically, naming **each** reviewed relative file
+   (including deletions and both sides of renames). For example:
+
+   ```bash
+   python3 <todo-conventions-skill-dir>/scripts/hub.py save "$TODO_HUB" -- index.md projects/work/example-feature/tasks.md
+   ```
+
+4. Only a `saved` commit confirms publication. Successful save or close removes the snapshot.
+   Link to the GitHub file at the returned commit (for reads use `base`), never to the
+   temporary path. Reopen before further hub work. If a save fails, report the retained
+   absolute path and reason. Retry a transient failure with the same command. For a conflict
+   open a fresh snapshot, compare the original diff against it and reconcile before saving.
+   Never overwrite a competing change or switch to a local hub.
 
 ## Resolving a project
 

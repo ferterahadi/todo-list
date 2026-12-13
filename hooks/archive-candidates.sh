@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SessionStart hook: report archive debt without editing the hub.
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/hub-mode.sh"
 
 HUB="${TODO_HUB:-$HOME/todo}"
 case "$HUB" in

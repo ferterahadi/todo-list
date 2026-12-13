@@ -8,6 +8,11 @@ All notable changes to this plugin are documented here. The format follows
 Entries are one line per user-visible change. Why a change was made lives in its pull
 request; how it works lives in the diff.
 
+## [1.23.0] — 2026-12-13
+
+### Added
+- **Remote hubs** let Claude Code and Codex share a configurable GitHub branch, verify saves and retain conflicting edits for recovery. Local mode remains the default.
+
 ## [1.22.0] — 2026-12-12
 
 ### Added

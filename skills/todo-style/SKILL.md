@@ -5,6 +5,9 @@ description: Use when the user invokes /todo-style, says "install the briefing s
 
 # Response Style Skill
 
+Style backups are machine-local even in remote mode. Use the original local `TODO_HUB`
+or its default, never a disposable snapshot. Do not upload global instructions.
+
 You install a **response-style pack** — a shared set of formatting and briefing rules — into
 the user's *global* agent instruction file, keeping their previous file safe in the hub.
 

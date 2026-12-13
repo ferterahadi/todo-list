@@ -5,6 +5,12 @@ description: Use when the user invokes /todo-plan, says "plan this project", "re
 
 # Project Planning Skill
 
+**Before hub access**, unless sharing a caller's open snapshot, run
+`python3 <todo-conventions-skill-dir>/scripts/hub.py open`. Use its absolute `root`
+as `$TODO_HUB` for every step. In remote mode follow
+[the snapshot protocol](../todo-conventions/SKILL.md#remote-snapshots) before returning:
+save authorized edits together or close an unchanged snapshot. Never fall back to local files on error.
+
 You plan projects stored in a hub repo. Each project has plan.md and tasks.md. Your job: fill them in through structured discovery.
 
 This is judgment work involving discovery, scope, and decisions. Run it inline on the
